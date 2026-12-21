@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es-MX">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Manzanita Balseca | Refresco sabor manzana de Tehuacán desde 1929</title>
+    <meta name="description" content="Refresco sabor manzana hecho con agua mineral de Tehuacán, Puebla, desde 1929. Conoce su historia y pide tu 12-pack en MercadoLibre." />
+    <meta name="theme-color" content="#ffd00a" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_MX" />
+    <meta property="og:title" content="Manzanita Balseca: de Tehuacán para todos los días" />
+    <meta property="og:description" content="Refresco sabor manzana hecho con agua mineral de Tehuacán, Puebla, desde 1929." />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <script>
+      // La intro se muestra una vez por visita.
+      try {
+        if (sessionStorage.getItem("mb-intro")) document.documentElement.classList.add("sin-intro");
+        sessionStorage.setItem("mb-intro", "1");
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"><!--app--></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
