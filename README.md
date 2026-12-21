@@ -12,3 +12,4 @@ npm run build    # genera dist/, listo para cualquier hosting estático
 - **Enlace de compra y menú:** `src/lib/site.ts`
 - **Rótulos vectorizados:** `src/lib/lettering.json`
 - **Texturas y escenas 3D:** `arte/` (Blender y Python). El sitio no los necesita para compilar.
+- **Líquido del hero:** `src/lib/liquido.ts` (WebGL2). Sin WebGL2 o con movimiento reducido se muestra una versión simple.

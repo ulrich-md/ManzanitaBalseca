@@ -1,5 +1,5 @@
 """Escenas 3D del sitio (Blender como módulo: pip install bpy).
-Uso: python escenas.py <mesa|repisa|cazuelas> <carpeta_texturas> <salida> [escala] [muestras]
+Uso: python escenas.py <mesa|repisa|cazuelas|piedras> <carpeta_texturas> <salida> [escala] [muestras]
 Unidad: 1 = 10 cm. Todo sale con fondo transparente."""
 import bpy, math, random, sys
 from mathutils import Vector, noise
@@ -314,3 +314,19 @@ if CUAL == "cazuelas":
         for q, l in raiz.items():
             for o in l: o.hide_render = q != n
         render(f"cazuela-{n}.png")
+
+if CUAL == "piedras":
+    # Lecho del manantial: alto en las orillas y bajo al centro, donde va el texto
+    TONOS = [("#8f8573", "#c9bda2"), ("#6f7168", "#a3a698"), ("#a88a63", "#d8c096"), ("#57534a", "#8a8374"), ("#b9ad97", "#e6dcc6")]
+    PIE = [mat(f"piedra{i}", a, .3, b, .6, 1.6, Coat_Weight=.5) for i, (a, b) in enumerate(TONOS)]
+    for capa in range(3):
+        x = -12.5
+        while x < 12.5:
+            orilla = min(1, abs(x) / 11) ** 1.6; r = random.uniform(.34, .62) * (.75 + .75 * orilla) * (1 - capa * .08)
+            o = bola(1, random.choice(PIE), 5); off = random.uniform(0, 99)
+            for v in o.data.vertices:
+                n = noise.noise(v.co * .9 + Vector((off, 0, 0))) * .28 + noise.noise(v.co * 2.6 + Vector((off, 5, 0))) * .06
+                v.co *= 1 + n
+            pon(o, x, 1.4 - capa * 1.1 + random.uniform(-.2, .2), .1 + orilla * (1.1 - capa * .5) * random.uniform(.6, 1.15) - capa * .1, 1, (random.uniform(-.3, .3), random.uniform(-.3, .3), random.random() * 6))
+            o.scale = (r * 1.35, r, r * .78); x += r * random.uniform(1.5, 2.1)
+    luz(-7, -6, 12, 1500, 4, "#ffffff"); luz(8, -9, 5, 350, 8, "#e6f6ff"); camara((0, -24, 3.6), (0, 0, .82), 42, 2400, 340); render("piedras.png")

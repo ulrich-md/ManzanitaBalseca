@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, useScroll, useSpring, useTransform, type MotionValue } from "motion/react";
 import appleWhole from "../assets/apple-whole.webp";
 import appleR from "../assets/apple-r.webp";
@@ -11,12 +11,14 @@ import b600 from "../assets/bottle-600.webp";
 import b312sm from "../assets/bottle-312-sm.webp";
 import b600sm from "../assets/bottle-600-sm.webp";
 import { MERCADO_LIBRE } from "../lib/site";
+import piedras from "../assets/piedras.webp";
+import { iniciarLiquido } from "../lib/liquido";
 import { useReduced } from "../lib/useReduced";
-import { Bubbles } from "./Bubbles";
 import { Lettering } from "./Lettering";
 
 const WAVE = "M0 40C120 5 240 5 360 40S600 75 720 40 960 5 1080 40 1320 75 1440 40V90H0Z";
 
+/** Respaldo para equipos sin WebGL2. */
 function Liquid({ y, className }: { y: MotionValue<string>; className: string }) {
   return (
     <motion.div className={`liquid ${className}`} style={{ y }} aria-hidden="true">
@@ -46,36 +48,77 @@ export function Hero() {
   const { scrollYProgress } = useScroll({ target: track, offset: ["start start", "end end"] });
   const p = useSpring(scrollYProgress, { stiffness: 140, damping: 28, restDelta: 0.0005 });
 
+  const lienzo = useRef<HTMLCanvasElement>(null);
+  const escenario = useRef<HTMLDivElement>(null);
+  const b1 = useRef<HTMLImageElement>(null);
+  const b2 = useRef<HTMLImageElement>(null);
+  const lema = useRef<HTMLParagraphElement>(null);
+  const [gl, setGl] = useState<boolean | null>(null);
+
   // Titular: sube y deja pasar a las botellas.
-  const copyY = useTransform(p, [0, 0.36], ["0%", "-34%"]);
-  const copyO = useTransform(p, [0.14, 0.34], [1, 0]);
+  const copyY = useTransform(p, [0, 0.2], ["0%", "-34%"]);
+  const copyO = useTransform(p, [0.07, 0.19], [1, 0]);
   const copyV = useTransform(copyO, (o) => (o < 0.02 ? "hidden" : "visible"));
 
   // Botellas: se acercan, brindan y regresan. --x va de 0 (orilla) a 1 (centro).
-  const near = useTransform(p, [0.08, 0.42, 0.5, 0.8], [0, 1, 1, 0.12]);
-  const tiltL = useTransform(p, [0.08, 0.36, 0.42, 0.5, 0.8], [0, -5, 11, 8, -7]);
-  const tiltR = useTransform(p, [0.08, 0.36, 0.42, 0.5, 0.8], [0, 5, -11, -8, 7]);
-  const clink = useTransform(p, [0.4, 0.44, 0.52], [0, 1, 0]);
-  const clinkS = useTransform(p, [0.4, 0.5], [0.5, 1.25]);
+  const near = useTransform(p, [0.05, 0.21, 0.225, 0.27, 0.46], [0, 0.93, 1, 0.97, 0.1]);
+  const tiltL = useTransform(p, [0.05, 0.17, 0.225, 0.27, 0.46], [0, -6, 11, 7, -6]);
+  const tiltR = useTransform(p, [0.05, 0.17, 0.225, 0.27, 0.46], [0, 6, -11, -7, 6]);
 
   // Fruta: capas a distinta velocidad.
-  const fruitA = useTransform(p, [0, 0.7], [0, -90]);
-  const fruitB = useTransform(p, [0, 0.7], [0, 130]);
-  const fruitC = useTransform(p, [0, 0.7], [0, -190]);
+  const fruitA = useTransform(p, [0, 0.5], [0, -90]);
+  const fruitB = useTransform(p, [0, 0.5], [0, 90]);
+  const fruitC = useTransform(p, [0, 0.5], [0, -190]);
 
-  // Refresco que llena la etiqueta.
-  const back = useTransform(p, [0.3, 0.82], ["102%", "-12%"]);
-  const front = useTransform(p, [0.34, 0.9], ["104%", "58%"]);
-  const memoryO = useTransform(p, [0.74, 0.88], [0, 1]);
-  const memoryY = useTransform(p, [0.74, 0.92], [70, 0]);
+  // El agua mineral sube, se vuelve refresco y se vacía sobre la siguiente sección.
+  const tint = useTransform(p, [0.225, 0.44], [0, 1]);
+  const rise = useTransform(p, [0.2, 0.3, 0.48], [0, 0.2, 1]);
+  const drain = useTransform(p, [0.66, 0.95], [0, 1]);
+  const sink = useTransform(p, [0.66, 0.93], ["0svh", "110svh"]);
+  const lleno = useTransform(p, (v) => (v > 0.57 ? "hidden" : "visible"));
+  const memoryO = useTransform(p, [0.43, 0.5, 0.63, 0.68], [0, 1, 1, 0]);
+  const memoryY = useTransform(p, [0.43, 0.51], [50, 0]);
+  const respaldo = useTransform(() => `${102 - rise.get() * 112 + drain.get() * 120}%`);
+
+  useEffect(() => {
+    if (reduced) return;
+    let vivo = true;
+    let parar: (() => void) | null = null;
+    const c = lienzo.current!;
+    const perdido = () => setGl(false);
+    c.addEventListener("webglcontextlost", perdido);
+    iniciarLiquido(c, {
+      stage: escenario.current!,
+      bottles: [b1.current!, b2.current!],
+      stones: piedras,
+      rise: () => rise.get(),
+      drain: () => drain.get(),
+      tint: () => tint.get(),
+      tilt: [() => tiltL.get(), () => tiltR.get()],
+      rest: () => c.clientHeight - lema.current!.offsetTop + 22,
+    }).then(
+      (f) => {
+        parar = f;
+        if (!vivo) f?.();
+        else setGl(!!f);
+      },
+      () => vivo && setGl(false),
+    );
+    return () => {
+      vivo = false;
+      c.removeEventListener("webglcontextlost", perdido);
+      parar?.();
+    };
+  }, [reduced, rise, drain, tint, tiltL, tiltR]);
 
   // Con movimiento reducido cada capa se queda en su posición de reposo.
   const m = <T, R>(v: T, rest: R) => (reduced ? rest : v);
 
   return (
-    <section id="top" ref={track} className="hero">
-      <div className="stage">
-        <div className="frame">
+    <section id="top" ref={track} className={`hero${gl ? " vivo" : reduced || gl === false ? " quieto" : ""}`}>
+      <div className="stage" ref={escenario}>
+        <motion.i className="etiqueta" aria-hidden="true" style={{ visibility: m(lleno, "visible") }} />
+        <motion.div className="frame" style={{ visibility: m(lleno, "visible") }}>
           <i className="dots" aria-hidden="true" />
           <svg className="arch" viewBox="0 0 1458 249" preserveAspectRatio="none" aria-hidden="true">
             <path d="M0 0H735V249C480 247 440 165 330 95 260 50 200 35 0 28Z" fill="var(--naranja)" />
@@ -130,25 +173,20 @@ export function Hero() {
             </p>
           </motion.div>
 
-          <p className="band">Refresco sabor Manzanita Balseca de Tehuacán</p>
-        </div>
+        </motion.div>
 
-        {!reduced && <Liquid y={back} className="back" />}
-        <motion.div className="bottle b312" style={{ "--x": reduced ? 0 : near, rotate: m(tiltL, 0) } as never}>
-          <img src={b312} srcSet={`${b312sm} 282w, ${b312} 565w`} sizes="(max-width: 900px) 34vw, 17vw" alt="Botella de Manzanita Balseca de 312 ml" width={565} height={1380} fetchPriority="high" />
+        {gl === false && !reduced && <Liquid y={respaldo} className="back" />}
+        {(reduced || gl === false) && <motion.img className="lecho" src={piedras} alt="" style={{ opacity: m(copyO, 1) }} />}
+        <motion.div className="bottle b312" style={{ "--x": reduced ? 0 : near, y: m(sink, 0), rotate: m(tiltL, 0) } as never}>
+          <img ref={b1} src={b312} srcSet={`${b312sm} 282w, ${b312} 565w`} sizes="(max-width: 900px) 34vw, 17vw" alt="Botella de Manzanita Balseca de 312 ml" width={565} height={1380} fetchPriority="high" />
         </motion.div>
-        <motion.div className="bottle b600" style={{ "--x": reduced ? 0 : near, rotate: m(tiltR, 0) } as never}>
-          <img src={b600} srcSet={`${b600sm} 226w, ${b600} 452w`} sizes="(max-width: 900px) 30vw, 15vw" alt="Botella de Manzanita Balseca de 600 ml" width={452} height={1374} fetchPriority="high" />
+        <motion.div className="bottle b600" style={{ "--x": reduced ? 0 : near, y: m(sink, 0), rotate: m(tiltR, 0) } as never}>
+          <img ref={b2} src={b600} srcSet={`${b600sm} 226w, ${b600} 452w`} sizes="(max-width: 900px) 30vw, 15vw" alt="Botella de Manzanita Balseca de 600 ml" width={452} height={1374} fetchPriority="high" />
         </motion.div>
-        {!reduced && (
-          <motion.svg className="clink" viewBox="-50 -50 100 100" style={{ opacity: clink, scale: clinkS }} aria-hidden="true">
-            {Array.from({ length: 12 }, (_, i) => (
-              <path key={i} d={i % 2 ? "M0-24V-36" : "M0-24V-46"} transform={`rotate(${i * 30})`} />
-            ))}
-          </motion.svg>
-        )}
-        {!reduced && <Liquid y={front} className="front" />}
-        {!reduced && <Bubbles progress={p} />}
+        {!reduced && <canvas ref={lienzo} className="lienzo" aria-hidden="true" />}
+        <motion.p ref={lema} className="lema" style={{ opacity: m(copyO, 1) }}>
+          Nace del agua mineral de Tehuacán
+        </motion.p>
 
         <motion.div className="memory" style={{ opacity: m(memoryO, 1), y: m(memoryY, 0) }}>
           <p className="script">refrescante desde 1929</p>
