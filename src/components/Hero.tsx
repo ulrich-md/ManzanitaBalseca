@@ -33,7 +33,7 @@ export function Hero() {
   const reduced = useReduced();
   // Se mide contra .rastro y no contra la ventana: su alto no cambia cuando se esconde la barra del navegador.
   const { scrollYProgress } = useScroll({ target: track, offset: ["start start", "end start"] });
-  const p = useSpring(scrollYProgress, { stiffness: 140, damping: 28, restDelta: 0.0005 });
+  const p = useSpring(scrollYProgress, { stiffness: 260, damping: 34, restDelta: 0.0005 });
 
   const lienzo = useRef<HTMLCanvasElement>(null);
   const escenario = useRef<HTMLDivElement>(null);
@@ -43,33 +43,28 @@ export function Hero() {
   const [gl, setGl] = useState<boolean | null>(null);
 
   // Titular: sube y deja pasar a las botellas.
-  const copyY = useTransform(p, [0, 0.15], ["0%", "-26%"]);
-  const copyO = useTransform(p, [0.05, 0.13], [1, 0]);
+  const copyY = useTransform(p, [0, 0.26], ["0%", "-26%"]);
+  const copyO = useTransform(p, [0.08, 0.22], [1, 0]);
   const copyV = useTransform(copyO, (o) => (o < 0.02 ? "hidden" : "visible"));
 
   // Botellas: se acercan, brindan y regresan. --x va de 0 (orilla) a 1 (centro).
-  const near = useTransform(p, [0.05, 0.21, 0.225, 0.27, 0.46], [0, 0.93, 1, 0.97, 0.1]);
-  const tiltL = useTransform(p, [0.05, 0.17, 0.225, 0.27, 0.46], [0, -6, 11, 7, -6]);
-  const tiltR = useTransform(p, [0.05, 0.17, 0.225, 0.27, 0.46], [0, 6, -11, -7, 6]);
+  const near = useTransform(p, [0.06, 0.3, 0.33, 0.4, 0.68], [0, 0.93, 1, 0.97, 0.1]);
+  const tiltL = useTransform(p, [0.06, 0.24, 0.33, 0.4, 0.68], [0, -6, 11, 7, -6]);
+  const tiltR = useTransform(p, [0.06, 0.24, 0.33, 0.4, 0.68], [0, 6, -11, -7, 6]);
 
   // Fruta: capas a distinta velocidad.
-  const fruitA = useTransform(p, [0, 0.5], [0, -90]);
-  const fruitB = useTransform(p, [0, 0.5], [0, 90]);
-  const fruitC = useTransform(p, [0, 0.5], [0, -190]);
+  const fruitA = useTransform(p, [0, 0.8], [0, -90]);
+  const fruitB = useTransform(p, [0, 0.8], [0, 90]);
+  const fruitC = useTransform(p, [0, 0.8], [0, -190]);
 
-  // Todo empieza seco. Con el primer scroll brota el agua mineral, sube, llena la pantalla y se vacía sobre la siguiente sección.
-  const spring = useTransform(p, [0.015, 0.1], [0, 1]);
-  const lemaO = useTransform(p, [0.145, 0.2, 0.31, 0.36], [0, 1, 1, 0]);
-  const lemaY = useTransform(p, [0.14, 0.21], [30, 0]);
-  const rise = useTransform(p, [0.2, 0.3, 0.48], [0, 0.2, 1]);
-  // El vaciado sigue al dedo sin retraso, para que nunca quede agua sobre la siguiente sección.
-  const drain = useTransform(scrollYProgress, [0.66, 0.94], [0, 1]);
-  const sink = useTransform(scrollYProgress, [0.66, 0.92], ["0lvh", "110lvh"]);
-  const lleno = useTransform(p, (v) => (v > 0.57 ? "hidden" : "visible"));
-  const memoryO = useTransform(p, [0.485, 0.53, 0.62, 0.66], [0, 1, 1, 0]);
-  const memoryY = useTransform(p, [0.485, 0.54], [40, 0]);
+  // Todo empieza seco. Con el primer scroll brota el agua mineral, sube, llena la pantalla y se queda: "Un trago, una memoria" es una sección más, que se va hacia arriba al seguir bajando.
+  const spring = useTransform(p, [0.03, 0.2], [0, 1]);
+  const rise = useTransform(p, [0.28, 0.42, 0.7], [0, 0.2, 1]);
+  const lleno = useTransform(() => (p.get() > 0.8 ? "hidden" : "visible"));
+  const memoryO = useTransform(p, [0.6, 0.74], [0, 1]);
+  const memoryY = useTransform(p, [0.6, 0.76], [40, 0]);
   const aguaY = useTransform(() => (rise.get() > 0.98 ? "105%" : `${105 - spring.get() * 105}%`));
-  const llenaY = useTransform(() => `${102 - rise.get() * 116 + drain.get() * 124}%`);
+  const llenaY = useTransform(() => `${102 - rise.get() * 116}%`);
 
   // Respaldo para navegadores donde 100lvh se queda corto frente a la ventana real.
   useEffect(() => {
@@ -96,7 +91,6 @@ export function Hero() {
       stones: piedras,
       spring: () => spring.get(),
       rise: () => rise.get(),
-      drain: () => drain.get(),
       tilt: [() => tiltL.get(), () => tiltR.get()],
       rest: () => c.clientHeight - pie.current!.offsetTop - pie.current!.offsetHeight * 0.8,
     }).then(
@@ -112,7 +106,7 @@ export function Hero() {
       c.removeEventListener("webglcontextlost", perdido);
       parar?.();
     };
-  }, [reduced, spring, rise, drain, tiltL, tiltR]);
+  }, [reduced, spring, rise, tiltL, tiltR]);
 
   // Con movimiento reducido cada capa se queda en su posición de reposo.
   const m = <T, R>(v: T, rest: R) => (reduced ? rest : v);
@@ -186,25 +180,17 @@ export function Hero() {
             <motion.img className="fijo llena" src={aguaLlena} alt="" style={{ y: llenaY }} />
           </>
         )}
-        <motion.div className="bottle b312" style={{ "--x": reduced ? 0 : near, y: m(sink, 0), rotate: m(tiltL, 0) } as never}>
+        <motion.div className="bottle b312" style={{ "--x": reduced ? 0 : near, rotate: m(tiltL, 0) } as never}>
           <img ref={b1} src={b312} srcSet={`${b312sm} 282w, ${b312} 565w`} sizes="(max-width: 900px) 34vw, 17vw" alt="Botella de Manzanita Balseca de 312 ml" width={565} height={1380} fetchPriority="high" />
         </motion.div>
-        <motion.div ref={pie} className="bottle b600" style={{ "--x": reduced ? 0 : near, y: m(sink, 0), rotate: m(tiltR, 0) } as never}>
+        <motion.div ref={pie} className="bottle b600" style={{ "--x": reduced ? 0 : near, rotate: m(tiltR, 0) } as never}>
           <img ref={b2} src={b600} srcSet={`${b600sm} 226w, ${b600} 452w`} sizes="(max-width: 900px) 30vw, 15vw" alt="Botella de Manzanita Balseca de 600 ml" width={452} height={1374} fetchPriority="high" />
         </motion.div>
         {!reduced && <canvas ref={lienzo} className="lienzo" aria-hidden="true" />}
-        <motion.div className="lema" style={{ opacity: m(lemaO, 1), y: m(lemaY, 0) }}>
-          <p className="script">todo empieza con</p>
-          <h2>Agua mineral de Tehuacán</h2>
-        </motion.div>
-
         <motion.div className="memory" style={{ opacity: m(memoryO, 1), y: m(memoryY, 0) }}>
-          <p className="script">refrescante desde 1929</p>
+          <p className="script">con agua mineral de Tehuacán</p>
           <h2>Un trago, una memoria</h2>
-          <p>
-            Manzanita Balseca sabe a feria del pueblo, a comida de domingo y a tarde caliente de Puebla. Es el refresco que
-            tu abuela ya pedía.
-          </p>
+          <p>El refresco que tu abuela ya pedía, desde 1929.</p>
         </motion.div>
       </div>
     </section>

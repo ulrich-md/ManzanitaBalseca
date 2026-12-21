@@ -1,4 +1,4 @@
-import { Header } from "./components/Header";
+import { CompraFija, Header } from "./components/Header";
 import { Hero } from "./components/Hero";
 import { Comprar, Footer, Historia, Presentaciones, Sabor } from "./components/Sections";
 import { Tv } from "./components/Tv";
@@ -21,6 +21,7 @@ export default function App() {
         <Comprar />
       </main>
       <Footer />
+      <CompraFija />
     </>
   );
 }

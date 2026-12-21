@@ -9,4 +9,4 @@ python arte/escenas.py mesa texturas salida  # también: repisa, cazuelas, piedr
 python arte/exportar.py salida src/assets
 ```
 
-`ingredientes.py` arma las cinco cazuelas; para una sola: `python arte/escenas.py cazuelas texturas salida .9 96 vainilla`.
+`goteo.py` dibuja el botón de jarabe (`python arte/goteo.py src/assets`). `ingredientes.py` arma las cinco cazuelas; para una sola: `python arte/escenas.py cazuelas texturas salida .9 96 vainilla`.

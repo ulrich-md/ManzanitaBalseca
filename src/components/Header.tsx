@@ -2,6 +2,40 @@ import { useEffect, useRef, useState } from "react";
 import imagotipo from "../assets/imagotipo.webp";
 import { MERCADO_LIBRE, NAV } from "../lib/site";
 
+/** En celular la compra vive en una barra fija abajo; se guarda solo mientras ya hay otro botón de compra a la vista. */
+export function CompraFija() {
+  const [ver, setVer] = useState(false);
+  const [pasando, setPasando] = useState(false);
+  useEffect(() => {
+    const vistos = new Set<Element>();
+    const revisar = () => setVer(scrollY > innerHeight * 0.05 && !vistos.size);
+    const io = new IntersectionObserver((es) => {
+      es.forEach((e) => (e.intersectionRatio > 0.95 ? vistos.add(e.target) : vistos.delete(e.target)));
+      revisar();
+    }, { threshold: [0, 0.96] });
+    document.querySelectorAll("main .boton[href*='mercadolibre']").forEach((b) => io.observe(b));
+    let reloj = 0;
+    const alBajar = () => {
+      revisar();
+      setPasando(true);
+      clearTimeout(reloj);
+      reloj = window.setTimeout(() => setPasando(false), 160);
+    };
+    addEventListener("scroll", alBajar, { passive: true });
+    revisar();
+    return () => {
+      io.disconnect();
+      clearTimeout(reloj);
+      removeEventListener("scroll", alBajar);
+    };
+  }, []);
+  return (
+    <a className={`compra-fija goteo${ver ? " ver" : ""}${pasando ? " pasando" : ""}`} href={MERCADO_LIBRE} target="_blank" rel="noopener noreferrer">
+      ¡Compra aquí!<span className="sr"> Abre MercadoLibre en otra pestaña</span>
+    </a>
+  );
+}
+
 export function Header() {
   const [open, setOpen] = useState(false);
   const [solid, setSolid] = useState(false);
@@ -49,8 +83,8 @@ export function Header() {
             {label}
           </a>
         ))}
-        <a className="buy" href={MERCADO_LIBRE} target="_blank" rel="noopener noreferrer">
-          Comprar
+        <a className="buy goteo" href={MERCADO_LIBRE} target="_blank" rel="noopener noreferrer">
+          ¡Compra aquí!<span className="sr"> Abre MercadoLibre en otra pestaña</span>
         </a>
       </nav>
     </header>

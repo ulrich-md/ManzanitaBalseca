@@ -12,8 +12,6 @@ export interface Fuentes {
   spring: () => number;
   /** Sube de 0 (manantial) a 1 (lleno). */
   rise: () => number;
-  /** Baja de 0 (lleno) a 1 (vacío). */
-  drain: () => number;
   /** Inclinación de cada botella, en grados. */
   tilt: [() => number, () => number];
   /** Altura del manantial en reposo, en px. */
@@ -28,7 +26,7 @@ in vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }`;
 
 const FS = `#version 300 es
 precision highp float;
-uniform vec2 S; uniform float D, T, lv, th, deep, claro;
+uniform vec2 S; uniform float D, T, lv, th, deep;
 uniform sampler2D surf, tA, tB, tS;
 uniform vec4 rA, rB; uniform vec2 rot; uniform float stoneH;
 out vec4 o;
@@ -120,8 +118,7 @@ void main(){
   // Por encima del ojo se ve la superficie desde abajo: un espejo claro
   if (th < 0. && P.y > hb) body = liq.rgb = mix(liq.rgb, vec3(.9,.98,.98), .5 * smoothstep(hb, h, P.y));
 
-  // Al vaciarse, el agua se aclara y deja ver la mesa que espera detrás
-  o = over(o, cara * mix(1., .75, claro)); o = over(o, liq * inBody * mix(1., .5 + .35 * smoothstep(0., .9, dn), claro));
+  o = over(o, cara); o = over(o, liq * inBody);
 
   // Botellas: afuera nítidas, adentro refractadas y teñidas
   float dentro = smoothstep(1., -1., P.y - wb);
@@ -269,19 +266,14 @@ export async function iniciarLiquido(canvas: HTMLCanvasElement, s: Fuentes): Pro
     }
     const dt = Math.min(cruda, 0.034);
     const t = ahora / 1000;
-    const drain = s.drain();
     const reposo = s.rest();
     const seco = -H * 0.07 - 30;
     const lleno = seco + s.spring() * (reposo - seco) + s.rise() * (H * 1.14 - reposo);
-    const meta = lleno + drain * (-H * 0.1 - lleno);
-    const k = drain > 0 ? 2.4 : 1; // al vaciarse persigue más de cerca
-    vNivel += ((meta - nivel) * 90 * k * k - vNivel * 13 * k) * dt;
+    vNivel += ((lleno - nivel) * 160 - vNivel * 18) * dt;
     nivel += vNivel * dt;
 
     // Botellas: el rect sigue al CSS; aquí solo se agrega que floten.
     const caja = canvas.getBoundingClientRect();
-    // Si el escenario ya se va, el agua que quede se desvanece con él.
-    canvas.style.opacity = String(Math.max(0, Math.min(1, 1 + caja.top / (H * 0.12))));
     const rects = s.bottles.map((b, i) => {
       const r = b.getBoundingClientRect();
       const x = r.left + r.width / 2 - caja.left;
@@ -372,7 +364,6 @@ export async function iniciarLiquido(canvas: HTMLCanvasElement, s: Fuentes): Pro
     gl.uniform1f(u.lv, nivel);
     gl.uniform1f(u.th, (H * 0.62 - nivel) * 0.085);
     gl.uniform1f(u.deep, Math.max(reposo * 1.15, Math.min(nivel, H) * 0.95));
-    gl.uniform1f(u.claro, Math.min(1, Math.max(0, drain * 4 - 0.15)));
     gl.uniform1i(u.surf, 0);
     gl.uniform1i(u.tA, 1);
     gl.uniform1i(u.tB, 2);
@@ -380,7 +371,7 @@ export async function iniciarLiquido(canvas: HTMLCanvasElement, s: Fuentes): Pro
     gl.uniform4f(u.rA, rects[0].x, rects[0].y, rects[0].w, rects[0].h);
     gl.uniform4f(u.rB, rects[1].x, rects[1].y, rects[1].w, rects[1].h);
     gl.uniform2f(u.rot, rects[0].a, rects[1].a);
-    gl.uniform1f(u.stoneH, drain > 0 ? 0 : Math.max(W, 900) * (piedras.naturalHeight / piedras.naturalWidth) * 0.66);
+    gl.uniform1f(u.stoneH, Math.max(W, 900) * (piedras.naturalHeight / piedras.naturalWidth) * 0.66);
     gl.bindVertexArray(quad);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 

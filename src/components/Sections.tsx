@@ -39,28 +39,23 @@ const HITOS = [
 
 export function Historia() {
   return (
-    <section className="historia">
-      <i id="historia" className="ancla" />
-      <div className="escena">
-        <div className="fija">
-          <Aparece className="wrap saludo">
-            <h2>Somos una familia de Tehuacán</h2>
-            <p className="lead">
-              Desde 1929 hacemos refresco de manzana con el agua mineral de nuestra tierra. La receta sigue siendo la misma, y en
-              la mesa siempre cabe uno más.
-            </p>
-          </Aparece>
-          <img
-            className="mesa"
-            src={mesa}
-            srcSet={`${mesaSm} 1200w, ${mesa} 2304w`}
-            sizes="(max-width: 700px) 230vw, 100vw"
-            alt="Mesa familiar con mantel bordado de manzanas, botellas de Manzanita Balseca, vasos servidos, pan dulce, flores y una cazuela de manzanas"
-            width={2304}
-            height={976}
-          />
-        </div>
-      </div>
+    <section id="historia" className="historia">
+      <Aparece className="wrap saludo">
+        <h2>Somos una familia de Tehuacán</h2>
+        <p className="lead">
+          Desde 1929 hacemos refresco de manzana con el agua mineral de nuestra tierra. La receta sigue siendo la misma, y en
+          la mesa siempre cabe uno más.
+        </p>
+      </Aparece>
+      <img
+        className="mesa"
+        src={mesa}
+        srcSet={`${mesaSm} 1200w, ${mesa} 2015w`}
+        sizes="(max-width: 700px) 230vw, 100vw"
+        alt="Mesa familiar de madera con sus sillas y mantel bordado de manzanas, botellas de Manzanita Balseca, vasos servidos, pan dulce, flores y una cazuela de manzanas"
+        width={2015}
+        height={854}
+      />
       <ol className="wrap hitos">
         {HITOS.map(([k, t]) => (
           <li key={k}>
@@ -110,7 +105,7 @@ export function Sabor() {
         {lista.map((n, i) => (
           <li key={n}>
             <Aparece delay={(i % 5) * 0.08}>
-              <img src={cazuela(n)} alt="" loading="lazy" width={760} height={520} />
+              <img src={cazuela(n)} alt="" loading="lazy" width={760} height={602} />
               <h3>{n}</h3>
             </Aparece>
           </li>
@@ -155,8 +150,8 @@ export function Presentaciones() {
         </ul>
       </div>
       <p className="wrap accion">
-        <a className="boton" href={MERCADO_LIBRE} target="_blank" rel="noopener noreferrer">
-          Pedir la caja en MercadoLibre
+        <a className="boton goteo" href={MERCADO_LIBRE} target="_blank" rel="noopener noreferrer">
+          ¡Compra aquí!<span className="sr"> Abre MercadoLibre en otra pestaña</span>
         </a>
       </p>
     </section>
@@ -184,8 +179,8 @@ export function Comprar() {
             <div>
               <h3>Hasta tu casa</h3>
               <p>La caja de 12 botellas de 600 ml, con envío.</p>
-              <a className="boton" href={MERCADO_LIBRE} target="_blank" rel="noopener noreferrer">
-                Comprar en MercadoLibre
+              <a className="boton goteo" href={MERCADO_LIBRE} target="_blank" rel="noopener noreferrer">
+                ¡Compra aquí!<span className="sr"> Abre MercadoLibre en otra pestaña</span>
               </a>
             </div>
           </div>

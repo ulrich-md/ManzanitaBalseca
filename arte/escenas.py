@@ -199,6 +199,29 @@ def botella(archivo, alto, ancho_px, alto_px, **k):
     nt.links.new(im.outputs["Color"], e.inputs["Color"]); nt.links.new(im.outputs["Alpha"], x.inputs[0]); nt.links.new(t.outputs[0], x.inputs[1]); nt.links.new(e.outputs[0], x.inputs[2]); nt.links.new(x.outputs[0], s.inputs[0])
     o.data.materials.append(m); return pon(o, **k)
 
+def comedor(M):
+    """La mesa de madera que asoma detrás del mantel y las sillas de la familia."""
+    def madera(a, b, c, tabla=0):
+        m = M("madera", Roughness=.42, Coat_Weight=.25, Coat_Roughness=.25); g = m.ruido(2.2, 8, m.mapa((.35, 5, 5)), 1.2)
+        col = m.rampa(g, (.3, a), (.52, b), (.75, c)); m.une(col, "Base Color"); m.une(m.relieve(g, .25, .02), "Normal"); return m.m
+    tonos = [madera("#4a2814", "#7d4a26", "#a56c3c"), madera("#3f2110", "#6e3f1f", "#965d31"), madera("#54301a", "#8a552d", "#b07a46")]
+    def caja(x, y, z, dx, dy, dz, m, redondo=.03):
+        bpy.ops.mesh.primitive_cube_add(size=1); o = bpy.context.object; o.scale = (dx, dy, dz); bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        o.data.materials.append(m); b = o.modifiers.new("b", "BEVEL"); b.width = redondo; b.segments = 3; return pon(o, x, y, z)
+    for i in range(5): caja((i % 2) * 1.3, 1.6 + i * 1.02, -.17, 34, 1.0, .28, tonos[i % 3])
+    for x, giro in ((-6.9, .1), (-2.75, -.07), (2.75, .06), (6.9, -.1)):
+        o = []; t = tonos[(int(x) + 9) % 3]
+        for s in (-1, 1): o.append(torno("poste", [(0, -4), (.13, -4), (.13, 1.9), (.09, 1.96), (.14, 2.08), (.17, 2.2), (.12, 2.32), (.06, 2.4), (0, 2.42)], t, 32, 1)); pon(o[-1], s * .98)
+        for z, h in ((.35, .3), (1.0, .32), (1.65, .42)):
+            n = 24; v = []; f = []
+            for i in range(n + 1):
+                u = i / n * 2 - 1; arco = (1 - u * u) * (.13 if h > .4 else .05)
+                for yy, zz in ((-.05, z - h / 2), (.05, z - h / 2), (.05, z + h / 2 + arco), (-.05, z + h / 2 + arco)): v.append((u * .97, yy + .16 * (1 - u * u), zz))
+            for i in range(n):
+                for k in range(4): q = (k + 1) % 4; f.append((i * 4 + k, i * 4 + q, i * 4 + 4 + q, i * 4 + 4 + k))
+            o.append(malla("travesano", v, f, t, False)); b = o[-1].modifiers.new("b", "BEVEL"); b.width = .025; b.segments = 2
+        junta(o, x=x, y=7.5, z=.15, rot=(-.08, 0, giro))
+
 def mantel(ancho=30, fondo=5.5, caida=1.75):
     """Mesa con mantel: cae al frente con pliegues suaves y orilla en ondas."""
     CEL = .06; mod = 192 * CEL; alto_tex = 140 * CEL
@@ -247,15 +270,15 @@ w.node_tree.nodes["Background"].inputs[0].default_value = rgb("#fff8ec"); w.node
 OUT.mkdir(parents=True, exist_ok=True)
 
 if CUAL in ("mesa", "repisa"):
-    mantel()
+    mantel(fondo=3.1 if CUAL == "mesa" else 5.5)
     if CUAL == "repisa": luz(-9, -7, 11, 1750, 5, "#fff1da"); luz(9, -11, 6, 560, 8, "#ffffff")
     if CUAL == "mesa":
         # ventana a la izquierda, un poco atrás: modela los volúmenes y alarga las sombras sobre el mantel
-        w.node_tree.nodes["Background"].inputs[1].default_value = .5
-        luz(-10, -3.5, 7.5, 1250, 2.2, "#ffe9c8"); luz(-3, -15, 7, 800, 7, "#fff4e4"); luz(9, 6, 5, 120, 2, "#ffffff")
+        w.node_tree.nodes["Background"].inputs[1].default_value = .42
+        luz(-9, 1, 9, 1700, 1.8, "#ffe6c0"); luz(-3, -16, 6, 620, 7, "#fff1de")
         botella("bottle-600.webp", 3.1, 452, 1374, x=-.62, y=2.1, z=-.03); botella("bottle-312.webp", 2.35, 565, 1380, x=.5, y=1.7, z=-.03)
         from ingredientes import cazuelas
-        N = cazuelas(globals(), "piezas"); manzana = N["manzana"]
+        N = cazuelas(globals(), "piezas"); comedor(N["M"]); manzana = N["manzana"]
         fr = [manzana(hoja=False, x=.5 * math.cos(a), y=.45 * math.sin(a), z=.18, s=.95, rot=(.2, .1, a)) for a in (0.4, 1.9, 3.3, 4.7, 5.6)] + [manzana(x=.02, y=0, z=.72, s=.95)]
         puntos = []
         for j in range(18):
@@ -265,7 +288,7 @@ if CUAL in ("mesa", "repisa"):
         concha("#f6b7b0", x=2.62, y=1.5, z=.12, s=.66, rot=(0, 0, .4)); concha("#fbe3a2", x=3.7, y=1.6, z=.12, s=.64, rot=(0, 0, 2)); concha("#8a5230", x=3.2, y=.95, z=.24, s=.6, rot=(.3, 0, 1))
         jarrito(x=-4.6, y=2.2, s=1.15); vaso(1.2, "#c32222", x=-1.55, y=.95); vaso(1.05, x=1.42, y=.8); vaso(1.18, "#3f7226", x=5.0, y=1.9)
         manzana(x=-3.55, y=.75, z=0, s=.9, rot=(0, .1, 1)); manzana(x=4.65, y=.65, z=0, s=.85, rot=(.15, 0, 3))
-        camara((0, -19, 4.4), (0, 0, .75), 50, 2880, 1220)
+        camara((0, -19, 6.2), (0, 0, .72), 50, 2880, 1220)
     else: camara((0, -19, 4.4), (0, 0, -.7), 50, 2880, 720)
     render(CUAL + ".png")
 

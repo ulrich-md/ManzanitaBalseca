@@ -133,8 +133,8 @@ def cazuelas(e, solo=None):
         me.polygons.add(6 * n); me.polygons.foreach_set("loop_start", np.arange(6 * n) * 4); me.update(calc_edges=True)
         o = bpy.data.objects.new("granos", me); sc.collection.objects.link(o); me.materials.append(m); return o
 
-    CRISTAL = M("cristal", Base_Color="#ffffff", Roughness=.16, Subsurface_Weight=.5, Subsurface_Scale=.08, Emission_Color="#fff4df", Emission_Strength=.16).m
-    MONTON = M("monton", Base_Color="#ffffff", Roughness=.9, Subsurface_Weight=.4, Subsurface_Scale=.08, Emission_Color="#fff4df", Emission_Strength=.16).m
+    CRISTAL = M("cristal", Base_Color="#ffffff", Roughness=.16, Subsurface_Weight=.5, Subsurface_Scale=.08, Emission_Color="#fff4df", Emission_Strength=.26).m
+    MONTON = M("monton", Base_Color="#ffffff", Roughness=.9, Subsurface_Weight=.4, Subsurface_Scale=.08, Emission_Color="#fff4df", Emission_Strength=.26).m
     def monte(cima, d=0):
         def h(r, a):
             t = min(1, r / .9); x, y = r * math.cos(a), r * math.sin(a)
@@ -143,12 +143,12 @@ def cazuelas(e, solo=None):
     def monton(cima, n, tam, d=0):
         h = monte(cima, d); o = torno("monton", [(r / 30 * .905, 0) for r in range(31)], MONTON, 96, 0, lambda r, z, a: (r, h(r, a) - .012)); return [o, granos(n, h, .9, tam, CRISTAL)]
 
-    if solo == "piezas": return dict(manzana=manzana2, cazuela=cazuela2, hoja=hoja2, gajo=gajo)
+    if solo == "piezas": return dict(M=M, manzana=manzana2, cazuela=cazuela2, hoja=hoja2, gajo=gajo)
     LOOK = "neutro"
 
     # ---- los cinco
     def concentrado():
-        m = M("jarabe", Base_Color="#cc5a06", Roughness=.03, Coat_Weight=1, Coat_Roughness=.01, Subsurface_Weight=.55, Subsurface_Scale=.16, Subsurface_Radius=(1, .35, .06), IOR=1.42)
+        m = M("jarabe", Base_Color="#c24d05", Roughness=.03, Coat_Weight=1, Coat_Roughness=.01, Subsurface_Weight=.55, Subsurface_Scale=.16, Subsurface_Radius=(1, .35, .06), IOR=1.42)
         lim = M("burbuja", Base_Color="#ffb45a", Roughness=.02, Transmission_Weight=.9, IOR=1.25).m; o = [liquido(m.m, .43)]
         for i in range(46):
             a = random.uniform(0, 6.28); r = random.choice((.86, .84, .82, random.uniform(.55, .85))); x = bola(random.uniform(.009, .03), lim, 3); pon(x, r * math.cos(a), r * math.sin(a), .434); o.append(x)
@@ -168,9 +168,9 @@ def cazuelas(e, solo=None):
         return monton(.72, 90000, (.013, .026)) + [cana(1.05, x=-.12, y=-.02, z=.74, rot=(.3, 1.22, .62)), cana(.92, x=-.02, y=.3, z=.7, rot=(.1, 1.25, .28))]
 
     def caramelo():
-        j = M("caramelo", Base_Color="#6a2005", Roughness=.03, Coat_Weight=1, Coat_Roughness=.01, Subsurface_Weight=.35, Subsurface_Scale=.12, Subsurface_Radius=(1, .25, .04))
+        j = M("caramelo", Base_Color="#451404", Roughness=.03, Coat_Weight=1, Coat_Roughness=.01, Subsurface_Weight=.35, Subsurface_Scale=.12, Subsurface_Radius=(1, .25, .04))
         d = M("dulce", Roughness=.3, Coat_Weight=.45, Coat_Roughness=.12, Subsurface_Weight=.65, Subsurface_Scale=.14, Subsurface_Radius=(1, .45, .12))
-        d.une(d.rampa(d.ruido(2.2, 5), (.3, "#a34c10"), (.7, "#d88730")), "Base Color"); d.une(d.relieve(d.ruido(9, 5), .25, .02), "Normal"); o = [liquido(j.m, .42)]
+        d.une(d.rampa(d.ruido(2.2, 5), (.3, "#8f3f0b"), (.7, "#c46a1c")), "Base Color"); d.une(d.relieve(d.ruido(9, 5), .25, .02), "Normal"); o = [liquido(j.m, .42)]
         for i, (x, y, z, s) in enumerate(((-.36, .3, .47, 1), (.16, .4, .48, .94), (-.12, -.16, .5, 1.04), (.42, .02, .47, .97), (-.56, -.12, .44, .9), (.28, -.42, .45, .92), (.02, .13, .74, .96))):
             bpy.ops.mesh.primitive_cube_add(size=.33); c = bpy.context.object; c.data.materials.append(d.m); b = c.modifiers.new("b", "BEVEL"); b.width = .055; b.segments = 5
             u = c.modifiers.new("s", "SUBSURF"); u.levels = u.render_levels = 2; t = bpy.data.textures.new("t", "CLOUDS"); t.noise_scale = .28; w = c.modifiers.new("d", "DISPLACE"); w.texture = t; w.strength = .035; w.texture_coords = "GLOBAL"
@@ -248,7 +248,7 @@ def cazuelas(e, solo=None):
         return o + [orquidea(x=-.12, y=.14, z=.93, s=.98, rot=(.4, -.04, .12))]
 
     # ---- luz de ventana: grande, atrás y a la izquierda; rebote cálido al frente
-    w = sc.world.node_tree.nodes["Background"]; w.inputs[0].default_value = rgb("#fff3e2"); w.inputs[1].default_value = .5; sc.view_settings.exposure = .1
+    w = sc.world.node_tree.nodes["Background"]; w.inputs[0].default_value = rgb("#fff3e2"); w.inputs[1].default_value = .5; sc.view_settings.exposure = -.12
     luz(-3.0, 2.6, 6.2, 560, 2.2, "#fff0d8", (0, 0, .4)); luz(3.6, -4.4, 4.2, 130, 4, "#ffe3c0", (0, 0, .4)); luz(3.2, 3.8, 2.6, 80, 1.2, "#ffffff", (0, 0, .5))
     bpy.ops.mesh.primitive_plane_add(size=30); bpy.context.object.is_shadow_catcher = True; piso = bpy.context.object; fijo = set(sc.objects)
     e["camara"]((0, -5.6, 8.4), (.05, -.02, .24), 97, 960, 760)
