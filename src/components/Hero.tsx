@@ -31,7 +31,8 @@ function Rays({ flip = false }: { flip?: boolean }) {
 export function Hero() {
   const track = useRef<HTMLElement>(null);
   const reduced = useReduced();
-  const { scrollYProgress } = useScroll({ target: track, offset: ["start start", "end end"] });
+  // Se mide contra .rastro y no contra la ventana: su alto no cambia cuando se esconde la barra del navegador.
+  const { scrollYProgress } = useScroll({ target: track, offset: ["start start", "end start"] });
   const p = useSpring(scrollYProgress, { stiffness: 140, damping: 28, restDelta: 0.0005 });
 
   const lienzo = useRef<HTMLCanvasElement>(null);
@@ -42,8 +43,8 @@ export function Hero() {
   const [gl, setGl] = useState<boolean | null>(null);
 
   // Titular: sube y deja pasar a las botellas.
-  const copyY = useTransform(p, [0, 0.2], ["0%", "-34%"]);
-  const copyO = useTransform(p, [0.07, 0.19], [1, 0]);
+  const copyY = useTransform(p, [0, 0.15], ["0%", "-26%"]);
+  const copyO = useTransform(p, [0.05, 0.13], [1, 0]);
   const copyV = useTransform(copyO, (o) => (o < 0.02 ? "hidden" : "visible"));
 
   // Botellas: se acercan, brindan y regresan. --x va de 0 (orilla) a 1 (centro).
@@ -58,16 +59,29 @@ export function Hero() {
 
   // Todo empieza seco. Con el primer scroll brota el agua mineral, sube, llena la pantalla y se vacía sobre la siguiente sección.
   const spring = useTransform(p, [0.015, 0.1], [0, 1]);
-  const lemaO = useTransform(p, [0.14, 0.2, 0.32, 0.37], [0, 1, 1, 0]);
+  const lemaO = useTransform(p, [0.145, 0.2, 0.31, 0.36], [0, 1, 1, 0]);
   const lemaY = useTransform(p, [0.14, 0.21], [30, 0]);
   const rise = useTransform(p, [0.2, 0.3, 0.48], [0, 0.2, 1]);
-  const drain = useTransform(p, [0.66, 0.97], [0, 1]);
-  const sink = useTransform(p, [0.66, 0.93], ["0svh", "110svh"]);
+  // El vaciado sigue al dedo sin retraso, para que nunca quede agua sobre la siguiente sección.
+  const drain = useTransform(scrollYProgress, [0.66, 0.94], [0, 1]);
+  const sink = useTransform(scrollYProgress, [0.66, 0.92], ["0lvh", "110lvh"]);
   const lleno = useTransform(p, (v) => (v > 0.57 ? "hidden" : "visible"));
-  const memoryO = useTransform(p, [0.43, 0.5, 0.63, 0.68], [0, 1, 1, 0]);
-  const memoryY = useTransform(p, [0.43, 0.51], [50, 0]);
+  const memoryO = useTransform(p, [0.485, 0.53, 0.62, 0.66], [0, 1, 1, 0]);
+  const memoryY = useTransform(p, [0.485, 0.54], [40, 0]);
   const aguaY = useTransform(() => (rise.get() > 0.98 ? "105%" : `${105 - spring.get() * 105}%`));
   const llenaY = useTransform(() => `${102 - rise.get() * 116 + drain.get() * 124}%`);
+
+  // Respaldo para navegadores donde 100lvh se queda corto frente a la ventana real.
+  useEffect(() => {
+    const raiz = document.documentElement.style;
+    const ajustar = () => {
+      raiz.removeProperty("--alto");
+      if (!reduced && innerHeight > escenario.current!.offsetHeight + 1) raiz.setProperty("--alto", `${innerHeight}px`);
+    };
+    ajustar();
+    addEventListener("resize", ajustar);
+    return () => removeEventListener("resize", ajustar);
+  }, [reduced]);
 
   useEffect(() => {
     if (reduced) return;
@@ -104,7 +118,8 @@ export function Hero() {
   const m = <T, R>(v: T, rest: R) => (reduced ? rest : v);
 
   return (
-    <section id="top" ref={track} className={`hero${gl ? " vivo" : ""}`}>
+    <section id="top" className={`hero${gl ? " vivo" : ""}`}>
+      <i className="rastro" ref={track} />
       <div className="stage" ref={escenario}>
         <motion.i className="etiqueta" aria-hidden="true" style={{ visibility: m(lleno, "visible") }} />
         <motion.div className="frame" style={{ visibility: m(lleno, "visible") }}>

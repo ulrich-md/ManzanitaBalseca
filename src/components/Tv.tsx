@@ -7,6 +7,7 @@ function Screen({ media, title, onEnded, loop }: { media: Media; title: string; 
   const video = useRef<HTMLVideoElement>(null);
   const [near, setNear] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [ready, setReady] = useState(false);
   const reduced = useReduced();
 
   useEffect(() => {
@@ -16,11 +17,18 @@ function Screen({ media, title, onEnded, loop }: { media: Media; title: string; 
         if (e.isIntersecting) setNear(true);
         else video.current?.pause();
       },
-      { rootMargin: "200px" },
+      { rootMargin: "600px" },
     );
     io.observe(box.current!);
     return () => io.disconnect();
   }, []);
+
+  useEffect(() => {
+    // Si el celular no precarga (ahorro de energía), se deja ver el botón de reproducir.
+    if (!near || ready) return;
+    const t = setTimeout(() => setReady(true), 6000);
+    return () => clearTimeout(t);
+  }, [near, ready]);
 
   if (failed)
     return (
@@ -45,6 +53,7 @@ function Screen({ media, title, onEnded, loop }: { media: Media; title: string; 
             autoPlay={!reduced}
             loop={loop}
             onEnded={onEnded}
+            onLoadedData={() => setReady(true)}
             onError={() => setFailed(true)}
           />
         ) : (
@@ -53,8 +62,17 @@ function Screen({ media, title, onEnded, loop }: { media: Media; title: string; 
             title={title || "Manzanita TV"}
             allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
             referrerPolicy="strict-origin-when-cross-origin"
+            onLoad={() => setReady(true)}
           />
         ))}
+      {!ready && (
+        <div className="sintonia">
+          <i className="ajuste" aria-hidden="true" />
+          <p className="aviso" role="status">
+            <b>Sintonizando</b>Ya casi empieza
+          </p>
+        </div>
+      )}
     </div>
   );
 }

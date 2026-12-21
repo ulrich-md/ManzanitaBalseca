@@ -274,11 +274,14 @@ export async function iniciarLiquido(canvas: HTMLCanvasElement, s: Fuentes): Pro
     const seco = -H * 0.07 - 30;
     const lleno = seco + s.spring() * (reposo - seco) + s.rise() * (H * 1.14 - reposo);
     const meta = lleno + drain * (-H * 0.1 - lleno);
-    vNivel += ((meta - nivel) * 90 - vNivel * 13) * dt;
+    const k = drain > 0 ? 2.4 : 1; // al vaciarse persigue más de cerca
+    vNivel += ((meta - nivel) * 90 * k * k - vNivel * 13 * k) * dt;
     nivel += vNivel * dt;
 
     // Botellas: el rect sigue al CSS; aquí solo se agrega que floten.
     const caja = canvas.getBoundingClientRect();
+    // Si el escenario ya se va, el agua que quede se desvanece con él.
+    canvas.style.opacity = String(Math.max(0, Math.min(1, 1 + caja.top / (H * 0.12))));
     const rects = s.bottles.map((b, i) => {
       const r = b.getBoundingClientRect();
       const x = r.left + r.width / 2 - caja.left;
