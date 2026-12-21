@@ -1,7 +1,6 @@
 import { CompraFija, Header } from "./components/Header";
 import { Hero } from "./components/Hero";
 import { Comprar, Footer, Historia, Presentaciones, Sabor } from "./components/Sections";
-import { Agua } from "./components/Agua";
 import { Tv } from "./components/Tv";
 import { Diario } from "./components/Diario";
 
@@ -14,7 +13,6 @@ export default function App() {
       <Header />
       <main>
         <Hero />
-        <Agua />
         <Historia />
         <Sabor />
         <Presentaciones />

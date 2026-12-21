@@ -43,7 +43,8 @@ export function Historia() {
       <Aparece className="wrap saludo">
         <h2>Somos una familia de Tehuacán</h2>
         <p className="lead">
-          La receta sigue siendo la misma, y en la mesa siempre cabe uno más.
+          Desde 1929 hacemos refresco de manzana con el agua mineral de nuestra tierra. La receta sigue siendo la misma, y en
+          la mesa siempre cabe uno más.
         </p>
       </Aparece>
       <img

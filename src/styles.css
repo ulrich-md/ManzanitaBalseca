@@ -156,33 +156,8 @@ em { font-style: normal; }
 .historia::before { content: ""; position: absolute; inset: 0 0 var(--bajo-mesa, 300px); background: url(./assets/papel.webp) 0 0 / 320px, var(--crema); }
 .historia > * { position: relative; }
 .historia .saludo { padding-top: calc(64px + clamp(20px, 3.6vw, 56px)); }
-.hondo { position: absolute; z-index: 5; inset: auto 0 0; height: 9%; background: linear-gradient(rgb(47 156 188 / 0), #2f9cbc); pointer-events: none; }
-
-/* El manantial: la misma agua del hero, más honda, con las piedras en el fondo ---------- */
-.manantial { position: relative; overflow: clip; color: #fff; background: linear-gradient(rgb(13 84 112 / 0), rgb(10 80 108 / 0.62)) 0 100% / 100% clamp(150px, 15vw, 260px) no-repeat, url(./assets/piedras.webp) 50% calc(100% - 1vw) / max(100%, 900px) auto no-repeat, linear-gradient(#2f9cbc, #146c8b 26%, #0d5673 70%, #0b4a64); padding-block: clamp(90px, 10vw, 170px) clamp(230px, 24vw, 400px); }
-.manantial::after { content: ""; position: absolute; z-index: 2; inset: auto 0 -1px; height: clamp(26px, 4.6vw, 70px); background: var(--crema); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 70' preserveAspectRatio='none'%3E%3Cpath d='M0 34C150 4 300 2 480 26s330 40 520 18 300-34 440-10v36H0z'/%3E%3C/svg%3E") 0 0 / 100% 100%; }
-.manantial .wrap { position: relative; z-index: 1; }
-.origen { display: grid; grid-template-columns: 1.25fr 1fr; gap: clamp(28px, 6vw, 110px); align-items: end; }
-.origen h2 { font: 400 clamp(2.3rem, 4.4vw, 4.2rem) / 1.1 var(--amable); text-wrap: balance; }
-.origen p { font-size: clamp(1.15rem, 1.45vw, 1.35rem); line-height: 1.6; text-wrap: pretty; }
-.cifras { margin: clamp(90px, 11vw, 180px) 0 0; display: grid; grid-template-columns: auto 1fr; grid-template-rows: 1fr 1fr; column-gap: clamp(48px, 9vw, 150px); row-gap: clamp(30px, 3.4vw, 56px); align-items: center; }
-.cifras > div { display: flex; flex-direction: column-reverse; }
-.cifras .mayor { grid-row: 1 / 3; }
-.cifras dd { margin: 0; font: 400 clamp(3.6rem, 7vw, 6.6rem) / 0.95 var(--rotulo); color: #ffd51a; }
-.cifras .mayor dd { font-size: clamp(6.6rem, 23vw, 21rem); line-height: 0.84; }
-.cifras dt { margin-top: 12px; font-size: clamp(1.1rem, 1.4vw, 1.3rem); font-weight: 600; }
-.cifras .mayor dt { margin-top: 22px; }
-.cierre { margin-top: clamp(90px, 11vw, 180px); text-align: center; display: grid; justify-items: center; gap: 22px; }
-.cierre p { font: 400 clamp(1.6rem, 2.6vw, 2.4rem) / 1.35 var(--amable); max-width: 22em; text-wrap: balance; }
-.cierre .script { font: 400 clamp(2rem, 3.4vw, 3.2rem) / 1.25 var(--mano); color: #ffd51a; max-width: none; }
-.burbujas img { position: absolute; bottom: 0; height: auto; animation: sube var(--d) var(--r) linear infinite; }
-@keyframes sube { 0% { transform: translate(0, 0) scale(0.6); opacity: 0; } 12% { opacity: 0.9; } 50% { transform: translate(14px, -65vh) scale(0.85); } 88% { opacity: 0.9; } 100% { transform: translate(-6px, -130vh) scale(1); opacity: 0; } }
-@media (max-width: 800px) {
-  .origen { grid-template-columns: 1fr; }
-  .cifras { grid-template-columns: 1fr 1fr; grid-template-rows: none; row-gap: 56px; column-gap: 24px; align-items: start; }
-  .cifras .mayor { grid-row: auto; grid-column: 1 / -1; }
-  .cifras .mayor dd { font-size: 39vw; }
-}
+/* El agua termina en una ola del color del papel */
+.hero::after { content: ""; position: absolute; inset: auto 0 -1px; height: clamp(26px, 4.6vw, 70px); background: var(--crema); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 70' preserveAspectRatio='none'%3E%3Cpath d='M0 34C150 4 300 2 480 26s330 40 520 18 300-34 440-10v36H0z'/%3E%3C/svg%3E") 0 0 / 100% 100%; }
 .mesa { flex: none; }
 .historia h2, .sabor h2, .diario h2, .tv h2 { color: var(--verde); }
 .mesa { width: 100%; height: clamp(400px, 42.4vw, 900px); object-fit: cover; margin-top: clamp(10px, 2vw, 30px); filter: drop-shadow(0 10px 10px rgb(120 70 10 / 0.18)); }

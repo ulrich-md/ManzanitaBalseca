@@ -61,8 +61,6 @@ export function Hero() {
   const spring = useTransform(p, [0.03, 0.2], [0, 1]);
   const rise = useTransform(p, [0.28, 0.42, 0.7], [0, 0.2, 1]);
   const lleno = useTransform(() => (p.get() > 0.8 ? "hidden" : "visible"));
-  // Al llenarse, el fondo toma el color con el que empieza la sección del manantial: es la misma agua.
-  const hondo = useTransform(rise, [0.7, 1], [0, 1]);
   const memoryO = useTransform(p, [0.6, 0.74], [0, 1]);
   const memoryY = useTransform(p, [0.6, 0.76], [40, 0]);
   const aguaY = useTransform(() => (rise.get() > 0.98 ? "105%" : `${105 - spring.get() * 105}%`));
@@ -189,7 +187,6 @@ export function Hero() {
           <img ref={b2} src={b600} srcSet={`${b600sm} 226w, ${b600} 452w`} sizes="(max-width: 900px) 30vw, 15vw" alt="Botella de Manzanita Balseca de 600 ml" width={452} height={1374} fetchPriority="high" />
         </motion.div>
         {!reduced && <canvas ref={lienzo} className="lienzo" aria-hidden="true" />}
-        {!reduced && <motion.i className="hondo" aria-hidden="true" style={{ opacity: hondo }} />}
         <motion.div className="memory" style={{ opacity: m(memoryO, 1), y: m(memoryY, 0) }}>
           <p className="script">con agua mineral de Tehuacán</p>
           <h2>Un trago, una memoria</h2>
