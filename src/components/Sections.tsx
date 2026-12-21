@@ -39,24 +39,28 @@ const HITOS = [
 
 export function Historia() {
   return (
-    <section id="historia" className="historia">
-      <Aparece className="wrap saludo">
-        <h2>Somos una familia de Tehuacán</h2>
-        <p className="lead">
-          Desde 1929 hacemos refresco de manzana con el agua mineral de nuestra tierra. La receta sigue siendo la misma, y en
-          la mesa siempre cabe uno más.
-        </p>
-      </Aparece>
-      <img
-        className="mesa"
-        src={mesa}
-        srcSet={`${mesaSm} 1200w, ${mesa} 2304w`}
-        sizes="(max-width: 700px) 230vw, 100vw"
-        alt="Mesa familiar con mantel bordado de manzanas, botellas de Manzanita Balseca, vasos servidos, pan dulce, flores y una cazuela de manzanas"
-        loading="lazy"
-        width={2304}
-        height={976}
-      />
+    <section className="historia">
+      <i id="historia" className="ancla" />
+      <div className="escena">
+        <div className="fija">
+          <Aparece className="wrap saludo">
+            <h2>Somos una familia de Tehuacán</h2>
+            <p className="lead">
+              Desde 1929 hacemos refresco de manzana con el agua mineral de nuestra tierra. La receta sigue siendo la misma, y en
+              la mesa siempre cabe uno más.
+            </p>
+          </Aparece>
+          <img
+            className="mesa"
+            src={mesa}
+            srcSet={`${mesaSm} 1200w, ${mesa} 2304w`}
+            sizes="(max-width: 700px) 230vw, 100vw"
+            alt="Mesa familiar con mantel bordado de manzanas, botellas de Manzanita Balseca, vasos servidos, pan dulce, flores y una cazuela de manzanas"
+            width={2304}
+            height={976}
+          />
+        </div>
+      </div>
       <ol className="wrap hitos">
         {HITOS.map(([k, t]) => (
           <li key={k}>

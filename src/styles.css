@@ -1,5 +1,6 @@
 /* Manzanita Balseca: la página como una etiqueta impresa que se llena de refresco. */
 :root {
+  --vaciar: 92svh;
   --amarillo: #ffd00a;
   --naranja: #fdb515;
   --lima: #dddb6c;
@@ -52,10 +53,9 @@ em { font-style: normal; }
 
 /* Hero ------------------------------------------------------------------- */
 .hero { height: 370svh; position: relative; z-index: 1; pointer-events: none; }
-/* El último alto de pantalla queda libre: ahí se asoma la historia cuando baja el agua. */
-.hero::before { content: ""; position: absolute; z-index: -1; inset: 0 0 100svh; background: url(./assets/papel.webp) 0 0 / 320px, var(--crema); }
 .copy, .bottle { pointer-events: auto; }
-.hero + .historia { margin-top: -100svh; }
+/* La familia espera quieta detrás del agua durante --vaciar, mientras el hero se vacía. */
+.hero + .historia { margin-top: calc(-100svh - var(--vaciar)); }
 .stage { --u: min(100vw / 1536, (100svh - var(--bar) - 20px) / 922); position: sticky; top: 0; height: 100svh; min-height: 520px; overflow: clip; }
 .etiqueta { position: absolute; inset: 0; overflow: clip; background: var(--amarillo); }
 .etiqueta::before { content: ""; position: absolute; inset: -4% -8%; background: url(./assets/marca.webp) 50% 42% / 105% auto no-repeat; opacity: 0.1; }
@@ -152,7 +152,11 @@ em { font-style: normal; }
 .historia { background-color: var(--amarillo); }
 .historia::before { content: ""; position: absolute; inset: 0 0 var(--bajo-mesa, 300px); background: url(./assets/papel.webp) 0 0 / 320px, var(--crema); }
 .historia > * { position: relative; }
-.historia .saludo { padding-top: clamp(80px, 9vw, 130px); }
+.historia .ancla { position: absolute; top: var(--vaciar); scroll-margin-top: -70px; }
+.escena::after { content: ""; display: block; height: var(--vaciar); }
+.fija { position: sticky; top: 0; min-height: 100svh; display: flex; flex-direction: column; }
+.historia .saludo { margin-block: auto; padding-top: calc(var(--bar) + clamp(16px, 3vw, 40px)); }
+.mesa { flex: none; }
 .historia h2, .sabor h2, .diario h2, .tv h2 { color: var(--verde); }
 .mesa { width: 100%; height: clamp(400px, 42.4vw, 900px); object-fit: cover; margin-top: clamp(10px, 2vw, 30px); filter: drop-shadow(0 10px 10px rgb(120 70 10 / 0.18)); }
 .hitos { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(24px, 4vw, 60px); padding-block: clamp(34px, 4vw, 56px) clamp(60px, 6vw, 90px); text-align: center; }
@@ -285,6 +289,7 @@ footer a:hover { color: var(--rojo-hondo); }
 
 /* Hero vertical: titular arriba, botellas abajo */
 @media (max-width: 900px) and (orientation: portrait) {
+  :root { --vaciar: 85svh; }
   .hero { height: 350svh; }
   .stage { --u: min(100vw / 500, (100svh - 84px) / 1010); }
   .band { height: 38px; font-size: min(3.7vw, 24px); }
@@ -338,9 +343,11 @@ footer a:hover { color: var(--rojo-hondo); }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
-  .hero { height: auto; }
+  :root { --vaciar: 0px; }
+  .hero { height: auto; background: url(./assets/papel.webp) 0 0 / 320px, var(--crema); }
+  .fija { position: static; min-height: 0; }
+  .historia .ancla { scroll-margin-top: 0; }
   .stage { position: relative; height: auto; overflow: clip visible; }
-  .hero::before { inset: 0; }
   .hero + .historia { margin-top: 0; }
   .etiqueta { height: 100svh; }
   .stage .frame { position: relative; inset: auto; margin: 0 var(--side); top: var(--bar); height: calc(100svh - var(--bar) - 20px); min-height: 420px; }

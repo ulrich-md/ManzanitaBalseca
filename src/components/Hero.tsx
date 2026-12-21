@@ -61,12 +61,12 @@ export function Hero() {
   const lemaO = useTransform(p, [0.14, 0.2, 0.32, 0.37], [0, 1, 1, 0]);
   const lemaY = useTransform(p, [0.14, 0.21], [30, 0]);
   const rise = useTransform(p, [0.2, 0.3, 0.48], [0, 0.2, 1]);
-  const drain = useTransform(p, [0.66, 0.95], [0, 1]);
+  const drain = useTransform(p, [0.66, 0.97], [0, 1]);
   const sink = useTransform(p, [0.66, 0.93], ["0svh", "110svh"]);
   const lleno = useTransform(p, (v) => (v > 0.57 ? "hidden" : "visible"));
   const memoryO = useTransform(p, [0.43, 0.5, 0.63, 0.68], [0, 1, 1, 0]);
   const memoryY = useTransform(p, [0.43, 0.51], [50, 0]);
-  const aguaY = useTransform(spring, [0, 1], ["105%", "0%"]);
+  const aguaY = useTransform(() => (rise.get() > 0.98 ? "105%" : `${105 - spring.get() * 105}%`));
   const llenaY = useTransform(() => `${102 - rise.get() * 116 + drain.get() * 124}%`);
 
   useEffect(() => {

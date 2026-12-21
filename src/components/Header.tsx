@@ -8,10 +8,10 @@ export function Header() {
   const button = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    // La barra toma fondo al terminar el hero.
+    // La barra toma fondo en cuanto el hero se suelta y el contenido empieza a pasar por debajo.
     const hero = document.getElementById("top");
     if (!hero) return;
-    const io = new IntersectionObserver(([e]) => setSolid(!e.isIntersecting), { rootMargin: "-80px 0px 0px 0px" });
+    const io = new IntersectionObserver(([e]) => setSolid(!e.isIntersecting), { rootMargin: "-94% 0px 0px 0px" });
     io.observe(hero);
     return () => io.disconnect();
   }, []);

@@ -28,7 +28,7 @@ in vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }`;
 
 const FS = `#version 300 es
 precision highp float;
-uniform vec2 S; uniform float D, T, lv, th, deep;
+uniform vec2 S; uniform float D, T, lv, th, deep, claro;
 uniform sampler2D surf, tA, tB, tS;
 uniform vec4 rA, rB; uniform vec2 rot; uniform float stoneH;
 out vec4 o;
@@ -120,7 +120,8 @@ void main(){
   // Por encima del ojo se ve la superficie desde abajo: un espejo claro
   if (th < 0. && P.y > hb) body = liq.rgb = mix(liq.rgb, vec3(.9,.98,.98), .5 * smoothstep(hb, h, P.y));
 
-  o = over(o, cara); o = over(o, liq * inBody);
+  // Al vaciarse, el agua se aclara y deja ver la mesa que espera detrás
+  o = over(o, cara * mix(1., .75, claro)); o = over(o, liq * inBody * mix(1., .5 + .35 * smoothstep(0., .9, dn), claro));
 
   // Botellas: afuera nítidas, adentro refractadas y teñidas
   float dentro = smoothstep(1., -1., P.y - wb);
@@ -368,6 +369,7 @@ export async function iniciarLiquido(canvas: HTMLCanvasElement, s: Fuentes): Pro
     gl.uniform1f(u.lv, nivel);
     gl.uniform1f(u.th, (H * 0.62 - nivel) * 0.085);
     gl.uniform1f(u.deep, Math.max(reposo * 1.15, Math.min(nivel, H) * 0.95));
+    gl.uniform1f(u.claro, Math.min(1, Math.max(0, drain * 4 - 0.15)));
     gl.uniform1i(u.surf, 0);
     gl.uniform1i(u.tA, 1);
     gl.uniform1i(u.tB, 2);
