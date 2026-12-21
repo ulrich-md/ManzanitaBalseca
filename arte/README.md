@@ -6,6 +6,7 @@ Texturas y escenas propias, sin bancos de imágenes. Para volver a generarlas (P
 pip install bpy pillow numpy
 python arte/bordado.py texturas              # cinta, papel y tela del mantel
 python arte/escenas.py mesa texturas salida  # también: repisa, cazuelas, piedras
+python arte/exportar.py salida src/assets
 ```
 
-Los PNG resultantes se pasan a WebP en `src/assets/`.
+`ingredientes.py` arma las cinco cazuelas; para una sola: `python arte/escenas.py cazuelas texturas salida .9 96 vainilla`.

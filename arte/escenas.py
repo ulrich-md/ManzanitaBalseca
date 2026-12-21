@@ -90,7 +90,7 @@ def cristal(nombre, tinte, fuerza):
     x = nt.nodes.new("ShaderNodeMixShader"); s = nt.nodes.new("ShaderNodeOutputMaterial")
     nt.links.new(f.outputs["Facing"], x.inputs[0]); nt.links.new(t.outputs[0], x.inputs[1]); nt.links.new(g.outputs[0], x.inputs[2]); nt.links.new(x.outputs[0], s.inputs[0]); return m
 VIDRIO = cristal("vidrio", "#ffffff", .22)
-SODA = mat("soda", "#f98a10", .05, Alpha=.8, Coat_Weight=.6, Emission_Color=rgb("#ff8a10"), Emission_Strength=.38)
+SODA = mat("soda", "#f07c04", .05, Alpha=.86, Coat_Weight=.6, Emission_Color=rgb("#ff8200"), Emission_Strength=.24)
 HIELO = mat("hielo", "#fff0d8", .1, Alpha=.75, Emission_Color=rgb("#ffc070"), Emission_Strength=.15, Coat_Weight=1)
 
 # ---- piezas
@@ -236,10 +236,10 @@ def camara(pos, a, lente, w, h):
     o.rotation_euler = (Vector(a) - Vector(pos)).to_track_quat("-Z", "Y").to_euler(); sc.camera = o
     sc.render.resolution_x, sc.render.resolution_y = int(w * ESC), int(h * ESC)
 
-def render(nombre):
+def render(nombre, look=None):
     r = sc.render; r.engine = "CYCLES"; r.film_transparent = True; r.image_settings.file_format = "PNG"; r.image_settings.color_mode = "RGBA"
     cy = sc.cycles; cy.samples = SPP; cy.use_denoising = True; cy.film_transparent_glass = True; cy.transmission_bounces = 12; cy.transparent_max_bounces = 16; cy.max_bounces = 14
-    sc.view_settings.view_transform = "Standard"; sc.view_settings.look = "None"
+    sc.view_settings.view_transform = "Khronos PBR Neutral" if look else "Standard"; sc.view_settings.look = "None"
     r.filepath = str(OUT / nombre); bpy.ops.render.render(write_still=True)
 
 w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True
@@ -248,11 +248,19 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 if CUAL in ("mesa", "repisa"):
     mantel()
-    luz(-9, -7, 11, 1750, 5, "#fff1da"); luz(9, -11, 6, 560, 8, "#ffffff")
+    if CUAL == "repisa": luz(-9, -7, 11, 1750, 5, "#fff1da"); luz(9, -11, 6, 560, 8, "#ffffff")
     if CUAL == "mesa":
+        # ventana a la izquierda, un poco atrás: modela los volúmenes y alarga las sombras sobre el mantel
+        w.node_tree.nodes["Background"].inputs[1].default_value = .5
+        luz(-10, -3.5, 7.5, 1250, 2.2, "#ffe9c8"); luz(-3, -15, 7, 800, 7, "#fff4e4"); luz(9, 6, 5, 120, 2, "#ffffff")
         botella("bottle-600.webp", 3.1, 452, 1374, x=-.62, y=2.1, z=-.03); botella("bottle-312.webp", 2.35, 565, 1380, x=.5, y=1.7, z=-.03)
-        fr = [manzana(x=.5 * math.cos(a), y=.45 * math.sin(a), z=.18, s=.95, rot=(.2, .1, a)) for a in (0.4, 1.9, 3.3, 4.7, 5.6)] + [manzana(x=.02, y=0, z=.72, s=.95)]
-        cazuela(1.12, fr, x=-2.75, y=1.9)
+        from ingredientes import cazuelas
+        N = cazuelas(globals(), "piezas"); manzana = N["manzana"]
+        fr = [manzana(hoja=False, x=.5 * math.cos(a), y=.45 * math.sin(a), z=.18, s=.95, rot=(.2, .1, a)) for a in (0.4, 1.9, 3.3, 4.7, 5.6)] + [manzana(x=.02, y=0, z=.72, s=.95)]
+        puntos = []
+        for j in range(18):
+            a = 2 * math.pi * j / 18; b = bola(.045, CREMA); pon(b, .985 * math.cos(a), .985 * math.sin(a), .37, 1, (0, 0, a)); b.scale = (.5, 1.1, 1.1); puntos.append(b)
+        junta(N["cazuela"]() + fr + puntos, x=-2.75, y=1.9, s=1.12)
         plato(1.4, x=3.1, y=1.35, rot=(.0, 0, 0))
         concha("#f6b7b0", x=2.62, y=1.5, z=.12, s=.66, rot=(0, 0, .4)); concha("#fbe3a2", x=3.7, y=1.6, z=.12, s=.64, rot=(0, 0, 2)); concha("#8a5230", x=3.2, y=.95, z=.24, s=.6, rot=(.3, 0, 1))
         jarrito(x=-4.6, y=2.2, s=1.15); vaso(1.2, "#c32222", x=-1.55, y=.95); vaso(1.05, x=1.42, y=.8); vaso(1.18, "#3f7226", x=5.0, y=1.9)
@@ -262,58 +270,8 @@ if CUAL in ("mesa", "repisa"):
     render(CUAL + ".png")
 
 if CUAL == "cazuelas":
-    luz(-4, 4, 7, 560, 3, "#fff3e0"); luz(5, -4, 6, 300, 5, "#ffffff"); camara((0, -3.4, 5.4), (0, -.02, .22), 78, 760, 660)
-    liquido = lambda c, z=.4: torno("liq", [(0, z), (.6, z), (.83, z), (.875, z + .012)], mat("liq" + c, c, .06, Coat_Weight=.6), 80, 1)
-    def burbujas(c):
-        return [pon(bola(random.uniform(.025, .06), mat("b", c, .05, Coat_Weight=1)), .8 * math.cos(a) * random.uniform(.8, 1), .8 * math.sin(a) * random.uniform(.8, 1), .41) for a in [j * .7 for j in range(9)]]
-    def azucar():
-        g = mat("azucar", "#ffffff", .4, "#fff4dc", 1, 45, Subsurface_Weight=.2)
-        P = [(0, .74), (.2, .69), (.45, .55), (.7, .42), (.88, .37)]
-        o = [torno("azucar", P, g, 90, 2, lambda r, z, a: (r, z + .035 * noise.noise(Vector((r * 5 * math.cos(a), r * 5 * math.sin(a), 0)))))]
-        for i in range(260):
-            a, r = random.random() * 6.28, .85 * math.sqrt(random.random()); z = .74 - .43 * min(1, r / .85) ** 1.05
-            bpy.ops.mesh.primitive_cube_add(size=random.uniform(.025, .05)); c = bpy.context.object; c.data.materials.append(g); pon(c, r * math.cos(a), r * math.sin(a), z + .015, 1, (random.random() * 3, random.random() * 3, 0)); o.append(c)
-        return o
-    def limon():
-        ver = mat("cascara", "#5d9a24", .35, "#7db83a", .5, 14, Coat_Weight=.3); alb = mat("albedo", "#eef2c8", .6); pul = mat("pulpa", "#c3dc58", .2, "#d9ea86", .4, 16, Subsurface_Weight=.3, Coat_Weight=.6)
-        def medio(**k):
-            o = [torno("casc", [(0, 0), (.2, .02), (.38, .13), (.48, .3), (.5, .44), (.48, .465)], ver, 60, 1), torno("alb", [(0, .455), (.3, .458), (.485, .462)], alb, 60, 0)]
-            for j in range(9):
-                a0 = 2 * math.pi * j / 9; v = [(.05 * math.cos(a0 + .35), .05 * math.sin(a0 + .35), .48)]
-                for q in range(9): a = a0 + .06 + (.698 - .12) * q / 8; v.append((.43 * math.cos(a), .43 * math.sin(a), .475))
-                for r2 in (0.24,):
-                    pass
-                o.append(malla("gajo", v, [(0, q, q + 1) for q in range(1, 9)], pul, False))
-            return junta(o, **k)
-        return azucar() + [medio(x=-.3, y=.1, z=.55, s=1, rot=(.75, -.15, .2)), medio(x=.36, y=-.12, z=.5, s=.95, rot=(.55, .5, 1.4))]
-    def vainilla():
-        v = mat("vaina", "#2b150b", .38, "#4a2814", .7, 12); cre = mat("petalo", "#fff2c4", .55, "#ffe08a", .15, 2, Subsurface_Weight=.25); o = [liquido("#f6e3b4", .3)]
-        for i, (a, d) in enumerate(((.35, -.3), (.55, -.12), (.2, .06))):
-            c, s = math.cos(a), math.sin(a); o.append(tubo([(t * 1.12 * c - (d + .1 * t * t) * s, t * 1.12 * s + (d + .1 * t * t) * c, .58 + .12 * t * t + i * .03) for t in (-1, -.6, -.2, .2, .6, 1)], .052, v))
-        fl = []
-        for j in range(6):
-            h = hoja(.72); h.data.materials[0] = cre; h.scale = (1, 1.5, 1.3); h.rotation_euler = (0, -.32, 2 * math.pi * j / 6 + .2); fl.append(h)
-        lab = torno("labelo", [(.05, .0), (.1, .1), (.13, .2), (.22, .3), (.25, .29)], mat("lab", "#f7b733", .5), 40, 1, lambda r, z, a: (r * (1 + .12 * math.sin(6 * a) * z * 3), z)); fl.append(lab)
-        o.append(junta(fl, x=.12, y=-.02, z=.72, s=.95, rot=(.25, .1, 0))); return o
-    def caramelo():
-        ca = mat("caramelo", "#8a3a08", .08, Coat_Weight=1); o = [liquido("#6a2805")]
-        for i, (x, y) in enumerate(((-.3, .22), (.22, .32), (.02, -.2), (.42, -.12), (-.42, -.18))):
-            bpy.ops.mesh.primitive_cube_add(size=.36); c = bpy.context.object; c.data.materials.append(mat("cubo", "#c4691a", .22, "#a95010", 0, 3, Subsurface_Weight=.3, Coat_Weight=.6)); c.scale.z = .7
-            b = c.modifiers.new("b", "BEVEL"); b.width = .06; b.segments = 4; pon(c, x, y, .47, 1, (.1 * i - .2, .15 - .07 * i, i * 1.1)); o.append(c)
-        return o
-    conc = [liquido("#d9650c"), *burbujas("#f08a26"), manzana(x=-.05, y=.05, z=.2, s=.85, rot=(.35, .15, 1))]
-    todos = {"concentrado": lambda: conc, "azucar": azucar, "caramelo": caramelo, "citrico": limon, "vainilla": vainilla}
-    raiz = {}
-    for n, fn in todos.items():
-        antes = set(sc.objects) - (set(conc) if n == "concentrado" else set()); cazuela(1, fn(), pinta=False); raiz[n] = [o for o in sc.objects if o not in antes and o.type not in ("LIGHT", "CAMERA")]
-    for o in conc:
-        for lista in raiz.values(): pass
-    extra = [o for o in sc.objects if o.type not in ("LIGHT", "CAMERA") and not any(o in l for l in raiz.values())]
-    raiz["concentrado"] += extra
-    for n in todos:
-        for q, l in raiz.items():
-            for o in l: o.hide_render = q != n
-        render(f"cazuela-{n}.png")
+    from ingredientes import cazuelas
+    cazuelas(globals(), sys.argv[6].split(",") if len(sys.argv) > 6 else None)
 
 if CUAL == "piedras":
     # Lecho del manantial: alto en las orillas y bajo al centro, donde va el texto
