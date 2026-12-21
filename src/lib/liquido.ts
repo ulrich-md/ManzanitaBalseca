@@ -8,6 +8,8 @@ export interface Fuentes {
   stage: HTMLElement;
   bottles: [HTMLImageElement, HTMLImageElement];
   stones: string;
+  /** El agua brota: 0 (seco) a 1 (manantial). */
+  spring: () => number;
   /** Sube de 0 (manantial) a 1 (lleno). */
   rise: () => number;
   /** Baja de 0 (lleno) a 1 (vacío). */
@@ -82,15 +84,16 @@ void main(){
 
   vec3 agua = mix(vec3(.80,.95,.96), vec3(.36,.75,.82), smoothstep(0., .5, dn));
   agua = mix(agua, vec3(.07,.42,.52), smoothstep(.35, 1.15, dn));
-  vec3 soda = mix(vec3(1.,.66,.16), vec3(.90,.43,.04), smoothstep(0., .22, dn));
-  soda = mix(soda, vec3(.77,.32,.02), smoothstep(.2, .75, dn));
-  soda = mix(soda, vec3(.60,.22,.01), smoothstep(.7, 1.25, dn));
+  vec3 soda = mix(vec3(1.,.82,.36), vec3(1.,.70,.20), smoothstep(0., .22, dn));
+  soda = mix(soda, vec3(.97,.58,.10), smoothstep(.2, .75, dn));
+  soda = mix(soda, vec3(.89,.42,.04), smoothstep(.7, 1.25, dn));
   vec3 body = mix(agua, soda, f);
-  body = mix(body, vec3(.62,.24,.02), frente * .4);
+  body = mix(body, vec3(1.,.93,.68), frente * .5);
   // volumen: nubes de luz y rayos que bajan de la superficie
   body *= .93 + .16 * fbm(np * .8 + w);
   float ra = (P.x + d * .35) / S.y; float rays = pow(noise(vec2(ra * 7. + T * .12, T * .1)) * .6 + noise(vec2(ra * 17. - T * .16, 3.)) * .4, 2.2);
-  body += rays * exp(-dn * 2.2) * mix(vec3(.30,.34,.32), vec3(.34,.2,.05), f);
+  body += rays * exp(-dn * 2.2) * mix(vec3(.30,.34,.32), vec3(.22,.18,.10), f);
+  body *= 1. - .85 * (P.y > h ? 0. : max(bottle(tA, rA, rot.x, P + vec2(-22., 20.), 5.).a, bottle(tB, rB, rot.y, P + vec2(-22., 20.), 5.).a) * .34);
 
   vec2 bend = vec2(hx * 16. + sin(P.y * .045 + T * 1.7) * 1.3 + sin(P.y * .11 - T * 2.3) * .35, sin(P.x * .05 + T) * .8);
   float ca = caustic(vec2(P.x, P.y * 1.7) * .021 + w * .6) ;
@@ -237,7 +240,7 @@ export async function iniciarLiquido(canvas: HTMLCanvasElement, s: Fuentes): Pro
   const vel = new Float32Array(N);
   const surf = new Float32Array(N);
   let W = 1, H = 1, D = 1, escala = 1;
-  let nivel = 0, vNivel = 0, raf = 0, antes = 0, lentos = 0, junto = false;
+  let nivel = -80, vNivel = 0, raf = 0, antes = 0, lentos = 0, junto = false;
   const xs = [0, 0];
   let pts: Punto[] = [];
 
@@ -269,8 +272,8 @@ export async function iniciarLiquido(canvas: HTMLCanvasElement, s: Fuentes): Pro
     antes = ahora;
     // Equipo lento: menos resolución antes que menos fluidez.
     if (cruda < 0.2) lentos = cruda > 0.026 ? lentos + 1 : Math.max(0, lentos - 1);
-    if (lentos > 40 && escala > 0.55) {
-      escala *= 0.75;
+    if (lentos > 40 && escala > 0.8) {
+      escala *= 0.85;
       lentos = 0;
       medir();
     }
@@ -278,7 +281,8 @@ export async function iniciarLiquido(canvas: HTMLCanvasElement, s: Fuentes): Pro
     const t = ahora / 1000;
     const drain = s.drain();
     const reposo = s.rest();
-    const lleno = reposo + s.rise() * (H * 1.14 - reposo);
+    const seco = -H * 0.07 - 30;
+    const lleno = seco + s.spring() * (reposo - seco) + s.rise() * (H * 1.14 - reposo);
     const meta = lleno + drain * (-H * 0.1 - lleno);
     vNivel += ((meta - nivel) * 90 - vNivel * 13) * dt;
     nivel += vNivel * dt;
