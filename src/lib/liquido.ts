@@ -371,7 +371,7 @@ export async function iniciarLiquido(canvas: HTMLCanvasElement, s: Fuentes): Pro
     gl.uniform4f(u.rA, rects[0].x, rects[0].y, rects[0].w, rects[0].h);
     gl.uniform4f(u.rB, rects[1].x, rects[1].y, rects[1].w, rects[1].h);
     gl.uniform2f(u.rot, rects[0].a, rects[1].a);
-    gl.uniform1f(u.stoneH, Math.max(W, 900) * (piedras.naturalHeight / piedras.naturalWidth) * 0.66);
+    gl.uniform1f(u.stoneH, Math.max(W, 900) * (piedras.naturalHeight / piedras.naturalWidth) * 0.66 * Math.max(0, 1 - s.rise() * 1.15));
     gl.bindVertexArray(quad);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
