@@ -1,5 +1,5 @@
 /*
- * El líquido del hero: agua mineral que se vuelve refresco.
+ * El líquido del hero: el agua mineral de Tehuacán.
  * La superficie es una cuerda de resortes (reacciona a botellas, scroll y burbujas) y el
  * sombreado, en WebGL2, dibuja volumen, refracción, cáusticas, espuma y sombras.
  * Todo está en px de CSS con el eje Y hacia arriba.
@@ -14,8 +14,6 @@ export interface Fuentes {
   rise: () => number;
   /** Baja de 0 (lleno) a 1 (vacío). */
   drain: () => number;
-  /** De agua mineral (0) a refresco (1). */
-  tint: () => number;
   /** Inclinación de cada botella, en grados. */
   tilt: [() => number, () => number];
   /** Altura del manantial en reposo, en px. */
@@ -30,7 +28,7 @@ in vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }`;
 
 const FS = `#version 300 es
 precision highp float;
-uniform vec2 S; uniform float D, T, lv, th, tint, deep;
+uniform vec2 S; uniform float D, T, lv, th, deep;
 uniform sampler2D surf, tA, tB, tS;
 uniform vec4 rA, rB; uniform vec2 rot; uniform float stoneH;
 out vec4 o;
@@ -74,25 +72,16 @@ void main(){
   float inBody = smoothstep(.8, -.8, P.y - h);
   float inTop = th > 0. ? smoothstep(.8, -.8, P.y - hb) * (1. - inBody) : 0.;
   float d = max(0., h - P.y), dn = d / max(deep, 1.);
+  float full = smoothstep(.5, .95, deep / S.y); // lleno: más claro, para leer encima
 
-  // El concentrado se difunde desde el brindis
   vec2 np = P / S.y * 3.2; vec2 w = vec2(fbm(np + T * .11), fbm(np + 7. - T * .09));
-  float n = fbm(np * 1.3 + w * 2.2 + vec2(0., T * .1));
-  float dc = length((P - vec2(S.x * .5, lv * .8)) / S.y * vec2(.75, 1.));
-  float f = smoothstep(0., .38, tint * 2.1 - dc - n * .85) * step(.001, tint);
-  float frente = f * (1. - f) * 4.;
-
   vec3 agua = mix(vec3(.80,.95,.96), vec3(.36,.75,.82), smoothstep(0., .5, dn));
-  agua = mix(agua, vec3(.07,.42,.52), smoothstep(.35, 1.15, dn));
-  vec3 soda = mix(vec3(1.,.82,.36), vec3(1.,.70,.20), smoothstep(0., .22, dn));
-  soda = mix(soda, vec3(.97,.58,.10), smoothstep(.2, .75, dn));
-  soda = mix(soda, vec3(.89,.42,.04), smoothstep(.7, 1.25, dn));
-  vec3 body = mix(agua, soda, f);
-  body = mix(body, vec3(1.,.93,.68), frente * .5);
+  agua = mix(agua, mix(vec3(.07,.42,.52), vec3(.20,.62,.74), full), smoothstep(.35, 1.15, dn));
+  vec3 body = agua;
   // volumen: nubes de luz y rayos que bajan de la superficie
   body *= .93 + .16 * fbm(np * .8 + w);
   float ra = (P.x + d * .35) / S.y; float rays = pow(noise(vec2(ra * 7. + T * .12, T * .1)) * .6 + noise(vec2(ra * 17. - T * .16, 3.)) * .4, 2.2);
-  body += rays * exp(-dn * 2.2) * mix(vec3(.30,.34,.32), vec3(.22,.18,.10), f);
+  body += rays * exp(-dn * 2.2) * vec3(.30,.34,.32);
   body *= 1. - .85 * (P.y > h ? 0. : max(bottle(tA, rA, rot.x, P + vec2(-22., 20.), 5.).a, bottle(tB, rB, rot.y, P + vec2(-22., 20.), 5.).a) * .34);
 
   vec2 bend = vec2(hx * 16. + sin(P.y * .045 + T * 1.7) * 1.3 + sin(P.y * .11 - T * 2.3) * .35, sin(P.x * .05 + T) * .8);
@@ -103,33 +92,33 @@ void main(){
   if (stoneH > 0. && P.y < stoneH * 1.05) {
     vec2 q = P + bend * vec2(.7, 1.);
     vec4 s = texture(tS, vec2((q.x - S.x * .5) / max(S.x, 900.) + .5, 1. - q.y / stoneH)) * step(q.y, stoneH);
-    vec3 sc = s.rgb * mix(vec3(.96,1.06,1.05), vec3(1.,.6,.2), f) + ca * s.a * mix(.34, .12, f);
-    float velo = clamp(.1 + dn * .26 + f * .6, 0., 1.);
+    vec3 sc = s.rgb * vec3(.96,1.06,1.05) + ca * s.a * .34;
+    float velo = clamp(.1 + dn * .26, 0., 1.);
     liq.rgb = mix(liq.rgb, mix(sc / max(s.a, .01), body, velo), s.a);
   }
-  liq.rgb += ca * .10 * exp(-dn * 1.5) * (1. - f * .4);
+  liq.rgb += ca * .10 * exp(-dn * 1.5);
 
   // Espuma y gas pegado a la superficie
-  vec2 fp = P / mix(7., 5.5, f); vec2 fi = floor(fp); float fo = 0.;
+  vec2 fp = P / 7.; vec2 fi = floor(fp); float fo = 0.;
   if (d < 50.) for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
     vec2 g = fi + vec2(i, j); float r1 = hash(g); vec2 c = g + .5 + .32 * vec2(sin(T + r1 * 40.), cos(T * .8 + r1 * 60.));
     float r = .22 + .3 * hash(g + 9.); float q = length(fp - c) / r;
     fo = max(fo, (smoothstep(1., .82, q) * (.35 + .65 * smoothstep(.45, 1., q))) * step(hash(g + 3.), .9)); }
-  float banda = exp(-d / mix(5., 11., f)) * mix(.35, .85, f) * (.55 + .6 * noise(vec2(P.x * .02, T * .3)));
-  liq.rgb = mix(liq.rgb, mix(vec3(1.), vec3(1.,.93,.76), f), fo * banda * inBody);
+  float banda = exp(-d / 5.) * .35 * (.55 + .6 * noise(vec2(P.x * .02, T * .3)));
+  liq.rgb = mix(liq.rgb, vec3(1.), fo * banda * inBody);
 
   // Cara de arriba, vista en perspectiva
   vec4 cara = vec4(0.);
   if (inTop > 0.) {
     float v = (P.y - h) / max(hb - h, .5);
     float rz = fbm(vec2(P.x * .012 + T * .15, v * 2.4 - T * .22)) ; float br = fbm(vec2(P.x * .03 - T * .2, v * 5. + T * .3));
-    vec3 cc = mix(mix(vec3(.50,.82,.87), vec3(.86,.97,.97), v), mix(vec3(.93,.50,.06), vec3(1.,.76,.30), v), f);
+    vec3 cc = mix(vec3(.50,.82,.87), vec3(.86,.97,.97), v);
     cc += (rz - .45) * .35 + smoothstep(.56, .74, br) * .45; cc = mix(cc, vec3(1.,.86,.35), .16 * v);
     cc -= .30 * max(bottle(tA, rA, rot.x, P + vec2(-14., 22.), 5.).a, bottle(tB, rB, rot.y, P + vec2(-14., 22.), 5.).a);
     cara = vec4(cc, 1.) * inTop;
   }
   // Por encima del ojo se ve la superficie desde abajo: un espejo claro
-  if (th < 0. && P.y > hb) body = liq.rgb = mix(liq.rgb, mix(vec3(.9,.98,.98), vec3(1.,.74,.3), f), .5 * smoothstep(hb, h, P.y));
+  if (th < 0. && P.y > hb) body = liq.rgb = mix(liq.rgb, vec3(.9,.98,.98), .5 * smoothstep(hb, h, P.y));
 
   o = over(o, cara); o = over(o, liq * inBody);
 
@@ -137,15 +126,15 @@ void main(){
   float dentro = smoothstep(1., -1., P.y - wb);
   vec2 Q = P + bend * dentro;
   vec4 b = over(bottle(tA, rA, rot.x, Q, 0.), bottle(tB, rB, rot.y, Q, 0.));
-  vec3 mojada = b.rgb * mix(vec3(.82,.95,.97), vec3(1.,.92,.80), f) + ca * b.a * .16 * exp(-dn);
-  mojada = mix(mojada, body * b.a, clamp(.06 + dn * .14, 0., .24));
+  vec3 mojada = b.rgb * vec3(.97,.98,.96) + ca * b.a * .16 * exp(-dn);
+  mojada = mix(mojada, body * b.a, clamp(.03 + dn * .07, 0., .1));
   b.rgb = mix(b.rgb, mojada, dentro);
   o = over(o, b);
   float aro = exp(-pow((P.y - wb) / 1.6, 2.)) * b.a; o.rgb += aro * .55; o.rgb -= exp(-pow((P.y - wb - 5.) / 4., 2.)) * b.a * .12;
 
   // Menisco: filo de luz y su sombra
   float mf = P.y - h;
-  o = over(o, vec4(mix(vec3(1.), vec3(1.,.95,.8), f), 1.) * exp(-pow(mf / 1.5, 2.)) * (.55 + .35 * clamp(-hx * 6. + .3, 0., 1.)));
+  o = over(o, vec4(1.) * exp(-pow(mf / 1.5, 2.)) * (.55 + .35 * clamp(-hx * 6. + .3, 0., 1.)));
   o.rgb *= 1. - .16 * exp(-pow((mf + 6.) / 4., 2.)) * inBody;
   o = clamp(o, 0., 1.);
 }`;
@@ -155,17 +144,17 @@ in vec4 a; uniform vec2 S; uniform float D; out float k; out float r;
 void main(){ gl_Position = vec4(a.xy / S * 2. - 1., 0., 1.); gl_PointSize = a.z * 2.4 * D; k = a.w; r = a.z; }`;
 
 const FP = `#version 300 es
-precision highp float; in float k; in float r; uniform float tint; out vec4 o;
+precision highp float; in float k; in float r; out vec4 o;
 void main(){
   vec2 p = (gl_PointCoord * 2. - 1.) * 1.2; p.y = -p.y; float d = length(p); if (d > 1.12) discard;
   float aa = smoothstep(1.02, 1. - .9 / max(r, 1.), d); float z = sqrt(max(0., 1. - d * d));
   float spec = smoothstep(.26, .1, length(p - vec2(-.42, .46))); float arco = smoothstep(.62, .84, d) * smoothstep(1., .88, d) * smoothstep(.1, .9, dot(normalize(p + .001), vec2(.6, -.8)));
-  vec3 luz = mix(vec3(.96, 1., 1.), vec3(1., .95, .80), tint), osc = mix(vec3(.10, .45, .55), vec3(.55, .20, .0), tint);
+  vec3 luz = vec3(.96, 1., 1.), osc = vec3(.10, .45, .55);
   if (k < .5) { // burbuja: hueca, brilla el contorno
     float borde = smoothstep(.55, 1., d); float a = aa * (.07 + .5 * borde * (.55 + .45 * p.y) + .7 * arco + spec * .95);
     o = vec4(mix(luz, osc, borde * .25 * (1. - spec)), 1.) * min(a, 1.);
   } else { // gota: lente, oscura arriba y clara abajo
-    vec3 c = mix(mix(vec3(.45, .82, .90), vec3(.98, .58, .10), tint), osc, smoothstep(-.2, 1., p.y * .8 + d * .4) * .75);
+    vec3 c = mix(vec3(.45, .82, .90), osc, smoothstep(-.2, 1., p.y * .8 + d * .4) * .75);
     c = mix(c, luz, smoothstep(.2, 1., -p.y) * .6 * z + spec); o = vec4(c, 1.) * aa * .93;
   }
 }`;
@@ -368,7 +357,6 @@ export async function iniciarLiquido(canvas: HTMLCanvasElement, s: Fuentes): Pro
     });
 
     // ---- dibujo
-    const tint = s.tint();
     gl.disable(gl.BLEND);
     gl.useProgram(agua.p);
     gl.activeTexture(gl.TEXTURE0);
@@ -379,7 +367,6 @@ export async function iniciarLiquido(canvas: HTMLCanvasElement, s: Fuentes): Pro
     gl.uniform1f(u.T, t % 1000);
     gl.uniform1f(u.lv, nivel);
     gl.uniform1f(u.th, (H * 0.62 - nivel) * 0.085);
-    gl.uniform1f(u.tint, tint);
     gl.uniform1f(u.deep, Math.max(reposo * 1.15, Math.min(nivel, H) * 0.95));
     gl.uniform1i(u.surf, 0);
     gl.uniform1i(u.tA, 1);
@@ -398,7 +385,6 @@ export async function iniciarLiquido(canvas: HTMLCanvasElement, s: Fuentes): Pro
     gl.useProgram(puntos.p);
     gl.uniform2f(puntos.u.S, W, H);
     gl.uniform1f(puntos.u.D, D);
-    gl.uniform1f(puntos.u.tint, tint);
     gl.bindVertexArray(vaoP);
     gl.bindBuffer(gl.ARRAY_BUFFER, bufP);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, datos);

@@ -13,7 +13,7 @@ import b600sm from "../assets/bottle-600-sm.webp";
 import { MERCADO_LIBRE } from "../lib/site";
 import aguaFija from "../assets/agua-fija.webp";
 import piedras from "../assets/piedras.webp";
-import sodaFija from "../assets/refresco-fijo.webp";
+import aguaLlena from "../assets/agua-llena.webp";
 import { iniciarLiquido } from "../lib/liquido";
 import { useReduced } from "../lib/useReduced";
 import { Lettering } from "./Lettering";
@@ -56,11 +56,10 @@ export function Hero() {
   const fruitB = useTransform(p, [0, 0.5], [0, 90]);
   const fruitC = useTransform(p, [0, 0.5], [0, -190]);
 
-  // Todo empieza seco. Con el primer scroll brota el agua mineral, sube, se vuelve refresco y se vacía sobre la siguiente sección.
+  // Todo empieza seco. Con el primer scroll brota el agua mineral, sube, llena la pantalla y se vacía sobre la siguiente sección.
   const spring = useTransform(p, [0.015, 0.1], [0, 1]);
   const lemaO = useTransform(p, [0.14, 0.2, 0.32, 0.37], [0, 1, 1, 0]);
   const lemaY = useTransform(p, [0.14, 0.21], [30, 0]);
-  const tint = useTransform(p, [0.225, 0.44], [0, 1]);
   const rise = useTransform(p, [0.2, 0.3, 0.48], [0, 0.2, 1]);
   const drain = useTransform(p, [0.66, 0.95], [0, 1]);
   const sink = useTransform(p, [0.66, 0.93], ["0svh", "110svh"]);
@@ -68,7 +67,7 @@ export function Hero() {
   const memoryO = useTransform(p, [0.43, 0.5, 0.63, 0.68], [0, 1, 1, 0]);
   const memoryY = useTransform(p, [0.43, 0.51], [50, 0]);
   const aguaY = useTransform(spring, [0, 1], ["105%", "0%"]);
-  const sodaY = useTransform(() => `${102 - rise.get() * 116 + drain.get() * 124}%`);
+  const llenaY = useTransform(() => `${102 - rise.get() * 116 + drain.get() * 124}%`);
 
   useEffect(() => {
     if (reduced) return;
@@ -84,7 +83,6 @@ export function Hero() {
       spring: () => spring.get(),
       rise: () => rise.get(),
       drain: () => drain.get(),
-      tint: () => tint.get(),
       tilt: [() => tiltL.get(), () => tiltR.get()],
       rest: () => c.clientHeight - pie.current!.offsetTop - pie.current!.offsetHeight * 0.8,
     }).then(
@@ -100,7 +98,7 @@ export function Hero() {
       c.removeEventListener("webglcontextlost", perdido);
       parar?.();
     };
-  }, [reduced, spring, rise, drain, tint, tiltL, tiltR]);
+  }, [reduced, spring, rise, drain, tiltL, tiltR]);
 
   // Con movimiento reducido cada capa se queda en su posición de reposo.
   const m = <T, R>(v: T, rest: R) => (reduced ? rest : v);
@@ -170,7 +168,7 @@ export function Hero() {
         {gl === false && !reduced && (
           <>
             <motion.img className="fijo agua" src={aguaFija} alt="" style={{ y: aguaY }} />
-            <motion.img className="fijo soda" src={sodaFija} alt="" style={{ y: sodaY }} />
+            <motion.img className="fijo llena" src={aguaLlena} alt="" style={{ y: llenaY }} />
           </>
         )}
         <motion.div className="bottle b312" style={{ "--x": reduced ? 0 : near, y: m(sink, 0), rotate: m(tiltL, 0) } as never}>

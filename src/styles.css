@@ -51,7 +51,9 @@ em { font-style: normal; }
 .menu { display: none; }
 
 /* Hero ------------------------------------------------------------------- */
-.hero { height: 370svh; position: relative; z-index: 1; pointer-events: none; background: url(./assets/papel.webp) 0 0 / 320px, var(--crema); }
+.hero { height: 370svh; position: relative; z-index: 1; pointer-events: none; }
+/* El último alto de pantalla queda libre: ahí se asoma la historia cuando baja el agua. */
+.hero::before { content: ""; position: absolute; z-index: -1; inset: 0 0 100svh; background: url(./assets/papel.webp) 0 0 / 320px, var(--crema); }
 .copy, .bottle { pointer-events: auto; }
 .hero + .historia { margin-top: -100svh; }
 .stage { --u: min(100vw / 1536, (100svh - var(--bar) - 20px) / 922); position: sticky; top: 0; height: 100svh; min-height: 520px; overflow: clip; }
@@ -75,7 +77,7 @@ em { font-style: normal; }
 /* Sin WebGL: el mismo líquido, en imagen */
 .fijo { position: absolute; z-index: 3; left: 0; width: 100%; max-width: none; }
 .fijo.agua { bottom: 0; height: calc(230 * var(--u)); object-fit: cover; object-position: bottom; }
-.fijo.soda { top: 0; height: 128%; object-fit: fill; }
+.fijo.llena { top: 0; height: 128%; object-fit: fill; }
 
 .fruit { position: absolute; inset: 0; pointer-events: none; }
 .fruit img { position: absolute; height: auto; max-width: none; animation: fruit-in 1.1s var(--d, 0.1s) var(--sale) both; }
@@ -134,8 +136,8 @@ em { font-style: normal; }
 .b600 img { animation-delay: 0.22s; --from: 1; }
 @keyframes bottle-in { from { opacity: 0; translate: 0 46%; } }
 
-.memory { position: absolute; z-index: 8; inset: 0; display: grid; align-content: center; justify-items: center; text-align: center; color: #4a1408; padding-inline: calc(var(--side) + 430 * var(--u)); pointer-events: none; }
-.memory h2 { color: #7a0d0f; font-family: var(--rotulo); text-transform: uppercase; font-size: clamp(2.8rem, calc(118 * var(--u)), 8rem); line-height: 0.92; }
+.memory { position: absolute; z-index: 8; inset: 0; display: grid; align-content: center; justify-items: center; text-align: center; color: #06303d; padding-inline: calc(var(--side) + 430 * var(--u)); pointer-events: none; }
+.memory h2 { color: #ffd51a; -webkit-text-stroke: 0.1em #06303d; paint-order: stroke fill; text-shadow: 0.045em 0.06em 0 #06303d; letter-spacing: 0.02em; font-family: var(--rotulo); text-transform: uppercase; font-size: clamp(2.8rem, calc(118 * var(--u)), 8rem); line-height: 1; }
 .memory p:last-child { margin-top: 1.2em; max-width: 30em; font-size: clamp(1.15rem, 1.45vw, 1.45rem); line-height: 1.5; text-wrap: pretty; }
 .script { font: 400 clamp(1.7rem, 2.7vw, 2.7rem) / 1.2 var(--mano); rotate: -4deg; margin-bottom: 0.3em; }
 
@@ -309,8 +311,8 @@ footer a:hover { color: var(--rojo-hondo); }
   .cta svg { width: calc(330 * var(--u)); }
   .b312 { width: calc(164 * var(--u)); left: calc(50% - 172 * var(--u)); bottom: calc(58px + 14 * var(--u)); translate: calc(var(--x) * -24 * var(--u)) calc(var(--x) * -70 * var(--u)); }
   .b600 { width: calc(146 * var(--u)); right: calc(50% - 164 * var(--u)); bottom: calc(58px + 0 * var(--u)); translate: calc(var(--x) * 24 * var(--u)) calc(var(--x) * -70 * var(--u)); }
-    .memory { align-content: start; padding: calc(var(--bar) + 6svh) 26px 0; }
-  .memory h2 { color: #7a0d0f; font-family: var(--rotulo); text-transform: uppercase; font-size: clamp(2.7rem, 13.5vw, 5rem); }
+  .memory { align-content: start; padding: calc(var(--bar) + 6svh) 26px 0; }
+  .memory h2 { font-size: clamp(2.3rem, 12.4vw, 5rem); }
 }
 
 @media (max-width: 640px) {
@@ -338,14 +340,15 @@ footer a:hover { color: var(--rojo-hondo); }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .hero { height: auto; }
   .stage { position: relative; height: auto; overflow: clip visible; }
+  .hero::before { inset: 0; }
   .hero + .historia { margin-top: 0; }
   .etiqueta { height: 100svh; }
   .stage .frame { position: relative; inset: auto; margin: 0 var(--side); top: var(--bar); height: calc(100svh - var(--bar) - 20px); min-height: 420px; }
   .bottle { bottom: auto; }
   .b312 { top: calc(100svh - 20px - 734 * var(--u)); }
   .b600 { top: calc(100svh - 20px - 781 * var(--u)); }
-  .memory { position: relative; inset: auto; padding: clamp(110px, 14vw, 190px) var(--pad) 90px; background: url(./assets/refresco-fijo.webp) 50% 0 / max(100%, 900px) 125%, #bfe6ec; margin-top: -2px; }
-  .lema { position: relative; inset: auto; margin-top: calc(var(--bar) + 20px); padding: 60px var(--pad) clamp(150px, 19vw, 300px); background: url(./assets/agua-fija.webp) 50% 100% / max(100%, 900px) auto no-repeat, var(--crema); }
+  .memory { position: relative; inset: auto; padding: clamp(110px, 14vw, 190px) var(--pad) 150px; background: url(./assets/agua-llena.webp) 50% 0 / max(100%, 900px) 100%; }
+  .lema { position: relative; inset: auto; margin-top: calc(var(--bar) + 20px); padding: 60px var(--pad) 30px; }
   .lema h2 { font-size: clamp(2.3rem, 5vw, 4.4rem); }
   .lema .script { font-size: 2rem; }
 }
