@@ -1,75 +1,62 @@
-import { useRef } from "react";
-import { motion, useScroll, useTransform } from "motion/react";
-import b312 from "../assets/bottle-312.webp";
-import b600 from "../assets/bottle-600.webp";
+import type { ReactNode } from "react";
+import { motion } from "motion/react";
+import b312 from "../assets/bottle-312-sm.webp";
+import b600 from "../assets/bottle-600-sm.webp";
 import pack from "../assets/twelvepack.webp";
 import rotulo from "../assets/rotulo.webp";
-import ingredientes from "../assets/ingredientes.webp";
 import imagotipo from "../assets/imagotipo.webp";
-import shirtY from "../assets/shirt-yellow.webp";
-import shirtW from "../assets/shirt-white.webp";
-import shirtG from "../assets/shirt-green.webp";
-import chapa from "../assets/st-chapa-grande.webp";
-import lataMx from "../assets/st-lata-mexico.webp";
-import diamond from "../assets/st-botella-diamond.webp";
-import acostada from "../assets/st-botella-acostada.webp";
+import mesa from "../assets/mesa.webp";
+import mesaSm from "../assets/mesa-sm.webp";
+import concentrado from "../assets/cazuela-concentrado.webp";
+import azucar from "../assets/cazuela-azucar.webp";
+import caramelo from "../assets/cazuela-caramelo.webp";
+import citrico from "../assets/cazuela-citrico.webp";
+import vainilla from "../assets/cazuela-vainilla.webp";
 import { useContent } from "../lib/content";
-import { MERCADO_LIBRE } from "../lib/site";
-import { useReduced } from "../lib/useReduced";
+import { MERCADO_LIBRE, TELEFONOS } from "../lib/site";
+import { PapelPicado } from "./PapelPicado";
 
-export function Band({ green = false }: { green?: boolean }) {
-  const words = ["Refrescante", "Tradición mexicana", "Desde 1929", "Sabor manzana", "Tehuacán, Puebla"];
+/** Única entrada del sitio: aparece con calma, una sola vez. */
+export function Aparece({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
   return (
-    <div className={`marquee${green ? " green" : ""}`} aria-hidden="true">
-      <div>
-        {[...words, ...words, ...words, ...words].map((w, i) => (
-          <span key={i}>{w}</span>
-        ))}
-      </div>
-    </div>
+    <motion.div
+      className={className}
+      initial={{ opacity: 0, y: 24 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-60px" }}
+      transition={{ duration: 0.7, delay, ease: [0.2, 0.8, 0.2, 1] }}
+    >
+      {children}
+    </motion.div>
   );
 }
 
 const HITOS = [
-  ["1929", "Productos Balseca S.A. abre en Tehuacán, Puebla."],
+  ["1929", "Productos Balseca abre sus puertas en Tehuacán, Puebla."],
   ["Años 60", "Manzanita se vuelve favorita del sureste mexicano."],
-  ["Hoy", "Familias enteras la siguen pidiendo bien fría."],
+  ["Hoy", "Las familias la siguen pidiendo bien fría."],
 ];
 
 export function Historia() {
-  const ref = useRef<HTMLDivElement>(null);
-  const reduced = useReduced();
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
-  const y = useTransform(scrollYProgress, [0, 1], [50, -50]);
-  const rotate = useTransform(scrollYProgress, [0, 1], [3.5, -1.5]);
   return (
     <section id="historia" className="historia">
-      <div className="wrap">
-        <div>
-          <h2>
-            Tehuacán, capital <em>del agua mineral</em> de México
-          </h2>
-          <div className="prose">
-            <p>
-              Puebla guarda uno de los tesoros geológicos más importantes del país: los manantiales de Tehuacán. De ese
-              mismo suelo brota el agua mineral que, desde 1929, hace a Manzanita Balseca lo que es.
-            </p>
-            <p>
-              La receta sigue siendo la misma, con vainilla de Papantla y azúcar de caña. Casi un siglo después seguimos
-              embotellando aquí: el orgullo D Tehuacán, pa’todo México.
-            </p>
-          </div>
-        </div>
-        <motion.figure ref={ref} className="rotulo" style={reduced ? undefined : { y, rotate }}>
-          <img
-            src={rotulo}
-            alt="Rótulo de Manzanita Balseca: el orgullo D Tehuacán, Puebla, pa'todo México. Pedidos al 238 382 0420 y 238 224 0221"
-            loading="lazy"
-            width={1400}
-            height={1076}
-          />
-        </motion.figure>
-      </div>
+      <Aparece className="wrap saludo">
+        <h2>Somos una familia de Tehuacán</h2>
+        <p className="lead">
+          Desde 1929 hacemos refresco de manzana con el agua mineral de nuestra tierra. La receta sigue siendo la misma, y en
+          la mesa siempre cabe uno más.
+        </p>
+      </Aparece>
+      <img
+        className="mesa"
+        src={mesa}
+        srcSet={`${mesaSm} 1200w, ${mesa} 2304w`}
+        sizes="(max-width: 700px) 230vw, 100vw"
+        alt="Mesa familiar con mantel bordado de manzanas, botellas de Manzanita Balseca, vasos servidos, pan dulce, flores y una cazuela de manzanas"
+        loading="lazy"
+        width={2304}
+        height={976}
+      />
       <ol className="wrap hitos">
         {HITOS.map(([k, t]) => (
           <li key={k}>
@@ -90,139 +77,124 @@ const INGREDIENTES = [
   "Vainilla de Papantla",
 ];
 
+// La lista se edita en /admin: cada nombre busca su cazuela.
+const CAZUELAS: [RegExp, string][] = [
+  [/az[uú]car/i, azucar],
+  [/caramelo/i, caramelo],
+  [/c[ií]tric|lim[oó]n/i, citrico],
+  [/vainilla/i, vainilla],
+];
+const cazuela = (n: string) => CAZUELAS.find(([r]) => r.test(n))?.[1] ?? concentrado;
+
 export function Sabor() {
   const db = useContent("ingredientes").items;
   const servir = useContent("servir").items[0];
   const maridaje = useContent("maridaje").items;
   const lista = db.length ? db.map((i) => i.title) : INGREDIENTES;
   const datos = [
-    ["Servir", servir ? servir.body || servir.title : "Bien frío, mejor con hielo"],
-    ["Maridaje", maridaje.length ? maridaje.slice(0, 3).map((m) => m.title).join(", ") : "Tacos, mole, sobremesa"],
-    ["Origen", "Tehuacán, Puebla"],
+    ["Sírvela", servir ? servir.body || servir.title : "Bien fría, mejor con hielo"],
+    ["Va bien con", maridaje.length ? maridaje.slice(0, 3).map((m) => m.title).join(", ") : "Tacos, mole y sobremesa"],
+    ["Viene de", "Tehuacán, Puebla"],
   ];
   return (
     <section id="sabor" className="sabor">
-      <div className="wrap">
-        <div>
-          <h2>Manzana madura, burbuja honesta</h2>
-          <p className="lead">Una sola receta desde 1929. Dulce sin empalagar y con un final limpio a manzana.</p>
-          <ul className="ingredientes">
-            {lista.map((n, i) => (
-              <motion.li
-                key={n}
-                initial={{ opacity: 0, x: -30 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true, margin: "-60px" }}
-                transition={{ delay: i * 0.07, duration: 0.55, ease: [0.2, 0.8, 0.2, 1] }}
-              >
-                {n}
-              </motion.li>
-            ))}
-          </ul>
-          <dl>
-            {datos.map(([k, v]) => (
-              <div key={k}>
-                <dt>{k}</dt>
-                <dd>{v}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </div>
-      <img
-        className="foto"
-        src={ingredientes}
-        alt="Botella de Manzanita Balseca rodeada de concentrado, azúcar de caña, limón y vainilla de Papantla"
-        loading="lazy"
-        width={1086}
-        height={1448}
-      />
+      <Aparece className="wrap saludo">
+        <h2>Esto lleva tu Manzanita</h2>
+        <p className="lead">Dulce sin empalagar y con un final limpio a manzana.</p>
+      </Aparece>
+      <ul className="wrap ingredientes">
+        {lista.map((n, i) => (
+          <li key={n}>
+            <Aparece delay={(i % 5) * 0.08}>
+              <img src={cazuela(n)} alt="" loading="lazy" width={760} height={520} />
+              <h3>{n}</h3>
+            </Aparece>
+          </li>
+        ))}
+      </ul>
+      <dl className="wrap datos">
+        {datos.map(([k, v]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd>{v}</dd>
+          </div>
+        ))}
+      </dl>
     </section>
   );
 }
 
 const PRODUCTOS = [
-  { cls: "p312", img: b312, name: "312 ml", spec: "Botella PET, para llevar", alt: "Botella PET de 312 ml" },
-  { cls: "p600", img: b600, name: "600 ml", spec: "Botella PET individual", alt: "Botella PET de 600 ml" },
-  { cls: "ppack", img: pack, name: "12-pack", spec: "12 botellas PET de 600 ml", alt: "12-pack de botellas de 600 ml", href: MERCADO_LIBRE },
+  { cls: "p312", img: b312, name: "La chica", spec: "312 ml, para llevar", alt: "Botella de 312 ml" },
+  { cls: "p600", img: b600, name: "La de siempre", spec: "600 ml, para la comida", alt: "Botella de 600 ml" },
+  { cls: "ppack", img: pack, name: "La caja", spec: "12 botellas de 600 ml, para la fiesta", alt: "Caja con 12 botellas de 600 ml" },
 ];
 
 export function Presentaciones() {
   return (
     <section id="presentaciones" className="presentaciones">
-      <div className="wrap head">
-        <h2>Para cualquier sed y sobremesa</h2>
-        <p className="lead">
-          El mismo sabor en tres tamaños: la chica de 312 ml, la de 600 ml y el 12-pack para la fiesta.
-        </p>
-      </div>
-      <ul className="estante">
-        {PRODUCTOS.map((p, i) => (
-          <motion.li
-            key={p.cls}
-            className={p.cls}
-            initial={{ y: 60, opacity: 0 }}
-            whileInView={{ y: 0, opacity: 1 }}
-            viewport={{ once: true, margin: "-80px" }}
-            transition={{ delay: i * 0.1, type: "spring", stiffness: 120, damping: 16 }}
-          >
-            <div className="pieza">
-              <img src={p.img} alt={p.alt} loading="lazy" />
-            </div>
-            <div className="ficha">
+      <Aparece className="wrap saludo">
+        <h2>¿Cuál llevas a tu mesa?</h2>
+        <p className="lead">El mismo sabor, en tres tamaños.</p>
+      </Aparece>
+      <div className="estante">
+        <ul className="wrap">
+          {PRODUCTOS.map((p) => (
+            <li key={p.cls} className={p.cls}>
+              <div className="pieza">
+                <img src={p.img} alt={p.alt} loading="lazy" />
+              </div>
               <h3>{p.name}</h3>
               <p>{p.spec}</p>
-              {p.href && (
-                <a href={p.href} target="_blank" rel="noopener noreferrer">
-                  Comprar en MercadoLibre
-                </a>
-              )}
-            </div>
-          </motion.li>
-        ))}
-      </ul>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <p className="wrap accion">
+        <a className="boton" href={MERCADO_LIBRE} target="_blank" rel="noopener noreferrer">
+          Pedir la caja en MercadoLibre
+        </a>
+      </p>
     </section>
   );
 }
 
-const PEGADOS = [
-  { src: lataMx, c: "e1", r: -9 },
-  { src: chapa, c: "e2", r: 12 },
-  { src: shirtY, c: "e3", r: -7 },
-  { src: diamond, c: "e4", r: 9 },
-  { src: shirtW, c: "e5", r: 8 },
-  { src: acostada, c: "e6", r: -12 },
-  { src: shirtG, c: "e7", r: -5 },
-];
-
 export function Comprar() {
-  const area = useRef<HTMLElement>(null);
   return (
-    <section id="comprar" ref={area} className="comprar">
-      {PEGADOS.map((s) => (
-        <motion.img
-          key={s.c}
-          src={s.src}
-          alt=""
-          className={`pegado ${s.c}`}
-          loading="lazy"
-          draggable={false}
-          drag
-          dragConstraints={area}
-          dragElastic={0.15}
-          whileDrag={{ scale: 1.08 }}
-          initial={{ opacity: 0, scale: 1.5, rotate: s.r * 2.5 }}
-          whileInView={{ opacity: 1, scale: 1, rotate: s.r }}
-          viewport={{ once: true, amount: 0.4 }}
-          transition={{ type: "spring", stiffness: 260, damping: 18 }}
-        />
-      ))}
-      <div className="centro">
-        <h2>Pide tu caja y brinda</h2>
-        <p className="lead">El 12-pack de 600 ml llega a tu puerta. O búscala en abarrotes y refresquerías del sureste.</p>
-        <a className="boton" href={MERCADO_LIBRE} target="_blank" rel="noopener noreferrer">
-          Comprar en MercadoLibre
-        </a>
+    <section id="comprar" className="comprar">
+      <PapelPicado />
+      <div className="wrap">
+        <Aparece>
+          <h2>Pídela como te quede más fácil</h2>
+          <p className="lead">También la encuentras en abarrotes y refresquerías del sureste.</p>
+          <div className="formas">
+            <div>
+              <h3>Por teléfono</h3>
+              <p>Llámanos y te atendemos.</p>
+              {TELEFONOS.map(([n, tel]) => (
+                <a key={tel} className="tel" href={`tel:${tel}`}>
+                  {n}
+                </a>
+              ))}
+            </div>
+            <div>
+              <h3>Hasta tu casa</h3>
+              <p>La caja de 12 botellas de 600 ml, con envío.</p>
+              <a className="boton" href={MERCADO_LIBRE} target="_blank" rel="noopener noreferrer">
+                Comprar en MercadoLibre
+              </a>
+            </div>
+          </div>
+        </Aparece>
+        <figure className="rotulo">
+          <img
+            src={rotulo}
+            alt="Rótulo de Manzanita Balseca: el orgullo D Tehuacán, Puebla, pa'todo México"
+            loading="lazy"
+            width={1400}
+            height={1076}
+          />
+        </figure>
       </div>
     </section>
   );
@@ -237,12 +209,16 @@ const REDES = [
 export function Footer() {
   return (
     <footer>
+      <i className="cinta" aria-hidden="true" />
       <div className="wrap">
         <img src={imagotipo} alt="Manzanita Balseca" loading="lazy" />
         <div>
-          <h2>Pedidos</h2>
-          <a href="tel:+522383820420">238 382 0420</a>
-          <a href="tel:+522382240221">238 224 0221</a>
+          <h2>Llámanos</h2>
+          {TELEFONOS.map(([n, tel]) => (
+            <a key={tel} href={`tel:${tel}`}>
+              {n}
+            </a>
+          ))}
           <span>Tehuacán, Puebla</span>
         </div>
         <div>
@@ -252,12 +228,6 @@ export function Footer() {
               {n}
             </a>
           ))}
-        </div>
-        <div>
-          <h2>Familia Balseca</h2>
-          <span>Manzanita Balseca, refresco</span>
-          <span>Agua mineral Balseca</span>
-          <span>Productos Balseca S.A.</span>
         </div>
       </div>
       <p className="legal" suppressHydrationWarning>

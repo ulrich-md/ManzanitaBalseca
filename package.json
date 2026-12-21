@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^5.3.1",
+    "@fontsource/bree-serif": "^5.3.1",
     "@fontsource/sancreek": "^5.3.1",
     "@fontsource/yellowtail": "^5.3.1",
     "motion": "^15.0.3",

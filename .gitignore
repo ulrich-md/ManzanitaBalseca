@@ -5,3 +5,4 @@ dist-ssr
 .env.local
 *.log
 .DS_Store
+__pycache__/

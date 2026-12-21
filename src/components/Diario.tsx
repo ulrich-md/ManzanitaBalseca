@@ -29,8 +29,8 @@ export function Diario() {
 
   return (
     <section id="diario" className="diario">
-      <div className="wrap head">
-        <h2>Recetas, momentos y promociones</h2>
+      <div className="wrap saludo">
+        <h2>Recetas y momentos para compartir</h2>
         <div className="filtros" role="group" aria-label="Filtrar el diario">
           {FILTROS.map((x) => (
             <button key={x} aria-pressed={f === x} onClick={() => setF(x)}>

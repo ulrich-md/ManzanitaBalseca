@@ -2,38 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { getMedia, safeUrl, useContent, type Media } from "../lib/content";
 import { useReduced } from "../lib/useReduced";
 
-/** Estática de televisión: se dibuja a baja resolución y solo cuando la tele está a la vista. */
-function Static() {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const reduced = useReduced();
-  useEffect(() => {
-    const c = ref.current!;
-    const ctx = c.getContext("2d")!;
-    const img = ctx.createImageData(c.width, c.height);
-    const px = new Uint32Array(img.data.buffer);
-    const draw = () => {
-      for (let i = 0; i < px.length; i++) {
-        const v = (Math.random() * 190) | 0;
-        px[i] = 0xff000000 | (v << 16) | (v << 8) | v;
-      }
-      ctx.putImageData(img, 0, 0);
-    };
-    draw();
-    if (reduced) return;
-    let t = 0;
-    const io = new IntersectionObserver(([e]) => {
-      clearInterval(t);
-      if (e.isIntersecting) t = window.setInterval(draw, 70);
-    });
-    io.observe(c);
-    return () => {
-      clearInterval(t);
-      io.disconnect();
-    };
-  }, [reduced]);
-  return <canvas ref={ref} width={160} height={120} aria-hidden="true" />;
-}
-
 function Screen({ media, title, onEnded, loop }: { media: Media; title: string; onEnded: () => void; loop: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
@@ -57,7 +25,7 @@ function Screen({ media, title, onEnded, loop }: { media: Media; title: string; 
   if (failed)
     return (
       <>
-        <Static />
+        <i className="ajuste" aria-hidden="true" />
         <p className="aviso">
           <b>Sin señal</b>No pudimos reproducir este video.
         </p>
@@ -91,6 +59,21 @@ function Screen({ media, title, onEnded, loop }: { media: Media; title: string; 
   );
 }
 
+/** Carpeta tejida a gancho, como la de casa de la abuela. */
+function Carpeta() {
+  return (
+    <svg className="carpeta" aria-hidden="true">
+      <pattern id="gancho" width="28" height="30" patternUnits="userSpaceOnUse">
+        <path
+          fillRule="evenodd"
+          d="M0 0H28V14A14 15 0 0 1 0 14ZM4 3V8H10V3ZM18 3V8H24V3ZM14 11A8 8 0 0 0 14 26 8 8 0 0 0 14 11ZM14 14A4.500 4.500 0 0 1 14 23 4.500 4.500 0 0 1 14 14Z"
+        />
+      </pattern>
+      <rect width="100%" height="30" fill="url(#gancho)" />
+    </svg>
+  );
+}
+
 export function Tv() {
   const { items, status } = useContent("manzanita_tv");
   const channels = useMemo(
@@ -116,6 +99,7 @@ export function Tv() {
             <circle cx="162" cy="10" r="6" />
           </svg>
           <div className="mueble">
+            <Carpeta />
             <div className="pantalla">
               {current?.media ? (
                 <Screen
@@ -127,7 +111,7 @@ export function Tv() {
                 />
               ) : (
                 <>
-                  <Static />
+                  <i className="ajuste" aria-hidden="true" />
                   <p className="aviso" role="status">
                     {status === "loading" ? (
                       <>
@@ -162,8 +146,8 @@ export function Tv() {
           </div>
         </div>
         <div className="guia">
-          <h2>Los eventos de Marco se viven mejor con Manzanita</h2>
-          <p className="lead">Aquí pasamos las transmisiones y los momentos que arma Marco.</p>
+          <h2>Los eventos de Marco, en la tele de la casa</h2>
+          <p className="lead">Aquí pasamos las transmisiones y los momentos que arma con la gente.</p>
           {channels.length > 0 && (
             <ol>
               {channels.map((c) => {

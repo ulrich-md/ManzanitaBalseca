@@ -28,8 +28,8 @@ export function Bubbles({ progress }: { progress: MotionValue<number> }) {
       const dt = Math.min((t - last) / 1000, 0.05);
       last = t;
       const p = progress.get();
-      const target = Math.round((w < 700 ? 0.55 : 1) * (14 + p * 90));
-      while (list.length < target) list.push(spawn(list.length < 14));
+      const target = Math.round((w < 700 ? 0.55 : 1) * (6 + p * 30));
+      while (list.length < target) list.push(spawn(list.length < 6));
       ctx.clearRect(0, 0, w, h);
       for (let i = list.length - 1; i >= 0; i--) {
         const b = list[i];
